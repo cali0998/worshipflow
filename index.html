@@ -1,1351 +1,709 @@
 <!DOCTYPE html>
-<html lang="es" class="dark">
+<html lang="es">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>WorshipFlow DAW — Playback &amp; BandLab</title>
-    <!-- Tailwind CSS -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    <!-- JSZip para descomprimir multitracks en memoria -->
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
-    <!-- Fuente Inter -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-    <script>
-        tailwind.config = {
-            darkMode: 'class',
-            theme: {
-                extend: {
-                    fontFamily: { sans: ['Inter', 'sans-serif'] },
-                    colors: {
-                        studio: {
-                            bg: '#090b10',
-                            panel: '#12151e',
-                            card: '#181c28',
-                            border: '#242938',
-                            hover: '#222838'
-                        }
-                    }
-                }
-            }
-        };
-    </script>
-    <style>
-        * { box-sizing: border-box; }
-        body {
-            background-color: #090b10;
-            color: #e2e8f0;
-            font-family: 'Inter', sans-serif;
-            -webkit-tap-highlight-color: transparent;
-            overflow-x: hidden;
-        }
-        ::-webkit-scrollbar { width: 8px; height: 8px; }
-        ::-webkit-scrollbar-track { background: #090b10; }
-        ::-webkit-scrollbar-thumb { background: #242938; border-radius: 9999px; }
-        ::-webkit-scrollbar-thumb:hover { background: #334155; }
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>WorshipFlow DAW</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<style>
+  :root {
+    --bg: #0b0e14;
+    --panel: #131823;
+    --panel-2: #1a2130;
+    --border: #263044;
+    --text: #eef2f7;
+    --muted: #8b9bb4;
+    --accent: #3b82f6;
+    --accent-hover: #2563eb;
+    --green: #10b981;
+    --amber: #f59e0b;
+    --red: #ef4444;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; padding: 0; height: 100%; width: 100%;
+    background: var(--bg); color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    overflow: hidden; user-select: none;
+  }
+  .app { display: flex; flex-direction: column; height: 100vh; }
 
-        /* Fader táctil suave */
-        input[type="range"].daw-slider {
-            -webkit-appearance: none;
-            appearance: none;
-            background: #242938;
-            height: 5px;
-            border-radius: 9999px;
-            outline: none;
-            cursor: pointer;
-        }
-        input[type="range"].daw-slider::-webkit-slider-thumb {
-            -webkit-appearance: none;
-            appearance: none;
-            width: 16px;
-            height: 16px;
-            border-radius: 50%;
-            background: #f8fafc;
-            border: 2px solid #3b82f6;
-            box-shadow: 0 2px 6px rgba(0,0,0,0.6);
-            cursor: pointer;
-        }
-        input[type="range"].daw-slider.master::-webkit-slider-thumb {
-            border-color: #10b981;
-        }
+  /* Barra Superior */
+  .topbar {
+    display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+    padding: 10px 14px; background: var(--panel); border-bottom: 1px solid var(--border);
+  }
+  .brand { font-weight: 700; font-size: 15px; display: flex; align-items: center; gap: 8px; margin-right: 4px; }
+  .brand span { background: var(--accent); color: #fff; padding: 4px 8px; border-radius: 8px; font-size: 12px; }
 
-        /* Dropdowns limpios sin apariencia nativa tosca */
-        select.studio-select {
-            -webkit-appearance: none;
-            appearance: none;
-            background-image: url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3e%3cpolyline points='6 9 12 15 18 9'%3e%3c/polyline%3e%3c/svg%3e");
-            background-repeat: no-repeat;
-            background-position: right 0.45rem center;
-            background-size: 0.85em 0.85em;
-            padding-right: 1.55rem;
-        }
+  .transport { display: flex; align-items: center; gap: 6px; }
+  button, select {
+    background: var(--panel-2); color: var(--text); border: 1px solid var(--border);
+    border-radius: 10px; padding: 8px 12px; font-size: 13px; font-weight: 600;
+    cursor: pointer; touch-action: manipulation;
+  }
+  button:active { transform: scale(0.97); }
+  .btn-primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .btn-green { background: var(--green); border-color: var(--green); color: #052e16; }
+  .btn-active { background: var(--amber); border-color: var(--amber); color: #1f1300; }
 
-        .clip-draggable { cursor: grab; touch-action: none; }
-        .clip-draggable:active { cursor: grabbing; }
-    </style>
+  .clock {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 16px; font-weight: 700; background: #070a0f;
+    padding: 7px 12px; border-radius: 10px; border: 1px solid var(--border);
+    min-width: 96px; text-align: center;
+  }
+
+  .control-group {
+    display: flex; align-items: center; gap: 5px;
+    background: #0e131c; padding: 4px 8px; border-radius: 10px; border: 1px solid var(--border);
+  }
+  .control-group label { font-size: 11px; color: var(--muted); font-weight: 700; text-transform: uppercase; }
+  .control-group select { background: transparent; border: none; padding: 4px 2px; font-size: 13px; }
+  .btn-mini { padding: 4px 8px; font-size: 14px; border-radius: 7px; }
+
+  .spacer { flex: 1; }
+
+  /* Barra de Secciones */
+  .sections-bar {
+    display: flex; align-items: center; gap: 8px; padding: 8px 14px;
+    background: #0f141e; border-bottom: 1px solid var(--border); overflow-x: auto;
+  }
+  .sections-bar .label { font-size: 11px; color: var(--muted); font-weight: 700; letter-spacing: .5px; }
+  .pill {
+    border-radius: 999px; padding: 6px 14px; font-size: 12px; font-weight: 600;
+    background: var(--panel-2); border: 1px solid var(--border); white-space: nowrap;
+  }
+  .pill.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+
+  /* Área Principal: Timeline + Mezclador */
+  .workspace { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+
+  .timeline-wrap {
+    flex: 1; position: relative; overflow: auto; background: #090c12;
+    border-bottom: 1px solid var(--border);
+  }
+  .ruler {
+    position: sticky; top: 0; height: 28px; background: #101520;
+    border-bottom: 1px solid var(--border); z-index: 5; cursor: pointer;
+  }
+  .tracks-container { position: relative; min-height: 220px; padding-bottom: 40px; }
+
+  .playhead {
+    position: absolute; top: 0; bottom: 0; width: 2px; background: #f43f5e;
+    z-index: 10; pointer-events: none;
+  }
+  .playhead::before {
+    content: ""; position: absolute; top: 0; left: -5px;
+    width: 12px; height: 12px; background: #f43f5e; border-radius: 3px;
+  }
+
+  .song-block {
+    position: relative; margin: 12px 0; border-radius: 12px;
+    background: rgba(26, 33, 48, 0.72); border: 1px solid #334155;
+    overflow: hidden;
+  }
+  .song-header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 6px 10px; background: rgba(15, 23, 42, 0.9);
+    cursor: grab; font-size: 12px; font-weight: 700; gap: 8px;
+  }
+  .song-header:active { cursor: grabbing; }
+  .stem-row {
+    display: flex; align-items: center; height: 48px;
+    border-top: 1px solid rgba(255,255,255,0.05); position: relative;
+  }
+  .stem-canvas { width: 100%; height: 100%; display: block; }
+  .stem-tag {
+    position: absolute; left: 8px; top: 4px; font-size: 10px; font-weight: 700;
+    color: #fff; background: rgba(0,0,0,0.55); padding: 2px 6px; border-radius: 4px;
+    pointer-events: none;
+  }
+
+  /* Consola / Mezclador inferior */
+  .mixer {
+    height: 190px; background: var(--panel); padding: 10px 14px;
+    display: flex; gap: 10px; overflow-x: auto; align-items: stretch;
+  }
+  .strip {
+    min-width: 106px; background: var(--panel-2); border: 1px solid var(--border);
+    border-radius: 12px; padding: 8px; display: flex; flex-direction: column;
+    justify-content: space-between; gap: 6px;
+  }
+  .strip-name { font-size: 11px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: center; }
+  .fader { width: 100%; accent-color: var(--accent); cursor: pointer; }
+  .strip-btns { display: flex; gap: 4px; justify-content: center; }
+  .strip-btns button { padding: 4px 7px; font-size: 11px; border-radius: 6px; flex: 1; }
+  .muted { background: var(--red) !important; border-color: var(--red) !important; color: #fff !important; }
+  .soloed { background: var(--amber) !important; border-color: var(--amber) !important; color: #1f1300 !important; }
+  .pan-row { display: flex; gap: 3px; }
+  .pan-row button { flex: 1; padding: 3px 0; font-size: 10px; border-radius: 5px; }
+  .pan-active { background: var(--accent) !important; color: #fff !important; border-color: var(--accent) !important; }
+
+  .empty {
+    position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+    padding: 20px; pointer-events: auto;
+  }
+  .empty-card {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 18px;
+    padding: 28px; text-align: center; max-width: 420px;
+  }
+  .empty-card h2 { margin: 0 0 8px; font-size: 18px; }
+  .empty-card p { margin: 0 0 18px; color: var(--muted); font-size: 13px; line-height: 1.5; }
+  .empty-actions { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+
+  input[type="file"] { display: none; }
+</style>
 </head>
-<body class="h-screen flex flex-col select-none">
+<body>
+<div class="app">
+  <!-- Barra Superior -->
+  <div class="topbar">
+    <div class="brand"><span>WF</span> WorshipFlow DAW</div>
 
-    <!-- Notificaciones Toast -->
-    <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 pointer-events-none max-w-sm w-full px-4 sm:px-0"></div>
-
-    <!-- Modal para añadir sección -->
-    <div id="section-modal" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
-        <div class="bg-studio-panel border border-studio-border rounded-2xl w-full max-w-sm p-5 shadow-2xl space-y-4">
-            <h3 class="text-base font-bold text-white">Añadir Sección en el Timeline</h3>
-            <div class="space-y-3">
-                <div>
-                    <label class="block text-xs text-slate-400 mb-1">Nombre de la sección</label>
-                    <input id="sec-name-input" type="text" placeholder="Ej: Coro, Puente, Instrumental..."
-                        class="w-full px-3 py-2.5 rounded-xl bg-studio-bg border border-studio-border text-sm text-white focus:outline-none focus:border-blue-500">
-                </div>
-                <div class="grid grid-cols-2 gap-3">
-                    <div>
-                        <label class="block text-xs text-slate-400 mb-1">Inicio (seg)</label>
-                        <input id="sec-start-input" type="number" step="0.5" min="0"
-                            class="w-full px-3 py-2.5 rounded-xl bg-studio-bg border border-studio-border text-sm text-white font-mono focus:outline-none focus:border-blue-500">
-                    </div>
-                    <div>
-                        <label class="block text-xs text-slate-400 mb-1">Color</label>
-                        <select id="sec-color-input" class="studio-select w-full px-3 py-2.5 rounded-xl bg-studio-bg border border-studio-border text-sm text-white focus:outline-none focus:border-blue-500">
-                            <option value="blue">Azul (Intro / Verso)</option>
-                            <option value="emerald">Verde (Transición)</option>
-                            <option value="amber">Ámbar (Coro)</option>
-                            <option value="purple">Morado (Puente)</option>
-                            <option value="rose">Rojo (Final)</option>
-                        </select>
-                    </div>
-                </div>
-            </div>
-            <div class="flex items-center justify-end gap-2 pt-2">
-                <button onclick="closeSectionModal()" class="px-4 py-2 rounded-xl text-xs font-medium text-slate-300 hover:bg-studio-hover transition">Cancelar</button>
-                <button onclick="confirmAddSection()" class="px-4 py-2 rounded-xl text-xs font-semibold bg-blue-600 hover:bg-blue-500 text-white transition">Guardar Sección</button>
-            </div>
-        </div>
+    <div class="transport">
+      <button id="btnStop" title="Ir al inicio">⏹</button>
+      <button id="btnPlay" class="btn-primary">▶ Play</button>
+      <button id="btnLoop">🔁 Loop</button>
+      <button id="btnZero" title="Alinear todas las canciones al inicio 0:00">0:00</button>
     </div>
 
-    <!-- 1. BARRA SUPERIOR DE TRANSPORTE (Limpia, espaciosa y táctil) -->
-    <header class="shrink-0 bg-studio-panel border-b border-studio-border px-3 sm:px-5 py-2.5 flex flex-wrap items-center justify-between gap-2.5">
-        <!-- Logo -->
-        <div class="flex items-center gap-2.5">
-            <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center shadow-lg shadow-blue-500/20">
-                <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 19V6l12-3v13M9 19c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zm12-3c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2z"/>
-                </svg>
-            </div>
-            <div class="leading-tight hidden sm:block">
-                <h1 class="text-sm font-bold text-white tracking-tight">WorshipFlow <span class="text-blue-400">DAW</span></h1>
-                <p id="setlist-indicator" class="text-[11px] text-slate-400">Setlist: Sin canciones</p>
-            </div>
-        </div>
+    <div class="clock" id="clock">00:00.0</div>
 
-        <!-- Centro: Transporte + Tiempo + BPM & Tono Dropdowns -->
-        <div class="flex items-center gap-2 flex-wrap">
-            <!-- Stop / Play / Loop -->
-            <div class="flex items-center gap-1 bg-studio-bg p-1 rounded-xl border border-studio-border">
-                <button onclick="stopPlayback()" title="Detener"
-                    class="w-10 h-9 rounded-lg hover:bg-studio-hover text-slate-300 flex items-center justify-center transition active:scale-95">
-                    <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="1.5"/></svg>
-                </button>
-                <button id="btn-play" onclick="togglePlayPause()" title="Reproducir / Pausar"
-                    class="w-12 h-9 rounded-lg bg-blue-600 hover:bg-blue-500 text-white flex items-center justify-center shadow transition active:scale-95">
-                    <svg id="icon-play" class="w-4 h-4 ml-0.5" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
-                    <svg id="icon-pause" class="w-4 h-4 hidden" fill="currentColor" viewBox="0 0 24 24"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>
-                </button>
-                <button id="btn-loop" onclick="toggleLoopSection()" title="Repetir sección activa"
-                    class="px-3 h-9 rounded-lg hover:bg-studio-hover text-slate-400 text-xs font-semibold flex items-center gap-1.5 transition active:scale-95">
-                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
-                    </svg>
-                    <span class="hidden md:inline">Loop</span>
-                </button>
-            </div>
-
-            <!-- Reloj -->
-            <div id="time-display" class="bg-studio-bg border border-studio-border rounded-xl px-3.5 py-2 font-mono text-sm text-emerald-400 font-semibold min-w-[96px] text-center tracking-wider">
-                00:00.0
-            </div>
-
-            <!-- Selector de BPM (Click) con botones - y + -->
-            <div class="flex items-center gap-1 bg-studio-bg border border-studio-border rounded-xl px-2 py-1">
-                <span class="text-[10px] font-bold uppercase tracking-wider text-slate-500 pl-1">BPM</span>
-                <button onclick="stepBpm(-1)" title="Bajar 1 BPM"
-                    class="w-7 h-7 rounded-lg bg-studio-panel hover:bg-studio-hover border border-studio-border text-slate-200 text-sm font-bold flex items-center justify-center transition active:scale-95">−</button>
-                <select id="bpm-select" onchange="onBpmChange(this.value)"
-                    class="studio-select bg-studio-panel text-white font-mono text-xs font-bold rounded-lg px-2.5 py-1.5 border border-studio-border focus:outline-none focus:border-blue-500 cursor-pointer">
-                </select>
-                <button onclick="stepBpm(1)" title="Subir 1 BPM"
-                    class="w-7 h-7 rounded-lg bg-studio-panel hover:bg-studio-hover border border-studio-border text-slate-200 text-sm font-bold flex items-center justify-center transition active:scale-95">+</button>
-            </div>
-
-            <!-- Selector de Tono (Key) -->
-            <div class="flex items-center gap-1.5 bg-studio-bg border border-studio-border rounded-xl px-2.5 py-1">
-                <span class="text-[10px] font-bold uppercase tracking-wider text-slate-500">Tono</span>
-                <select id="key-select" onchange="onKeyChange(this.value)"
-                    class="studio-select bg-studio-panel text-amber-300 text-xs font-bold rounded-lg px-2.5 py-1.5 border border-studio-border focus:outline-none focus:border-amber-500 cursor-pointer">
-                </select>
-            </div>
-        </div>
-
-        <!-- Derecha: Acciones y Master -->
-        <div class="flex items-center gap-2 flex-wrap">
-            <button onclick="testAudioBeep()" title="Probar que el audio del iPad funciona"
-                class="px-3 py-2 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/35 text-amber-300 text-xs font-semibold flex items-center gap-1.5 transition active:scale-95">
-                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"/>
-                </svg>
-                <span>Test Audio</span>
-            </button>
-
-            <button onclick="document.getElementById('file-input').click()"
-                class="px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold flex items-center gap-1.5 transition active:scale-95 shadow shadow-blue-600/20">
-                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
-                <span>Importar (.zip / stems)</span>
-            </button>
-            <input id="file-input" type="file" multiple accept=".zip,audio/*,.mp3,.wav,.m4a,.ogg" class="hidden" onchange="handleImportFiles(this.files)">
-
-            <button onclick="loadDemoProject()"
-                class="px-3 py-2 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/35 text-emerald-300 text-xs font-semibold transition active:scale-95">
-                Cargar Demo (2 Canciones)
-            </button>
-
-            <button id="btn-live-lr" onclick="toggleLiveMode()" title="Click/Guía a Izquierda (L), Música a Derecha (R)"
-                class="px-2.5 py-2 rounded-xl bg-studio-bg hover:bg-studio-hover border border-studio-border text-slate-300 text-xs font-semibold flex items-center gap-1.5 transition active:scale-95">
-                <span id="live-dot" class="w-2 h-2 rounded-full bg-slate-500"></span>
-                <span>L/R</span>
-            </button>
-
-            <div class="hidden xl:flex items-center gap-2 bg-studio-bg border border-studio-border rounded-xl px-2.5 py-2">
-                <span class="text-[10px] font-bold text-emerald-400">M</span>
-                <input id="master-vol" type="range" min="0" max="1" step="0.01" value="0.9"
-                    class="daw-slider master w-20" oninput="setMasterVolume(this.value)">
-            </div>
-        </div>
-    </header>
-
-    <!-- 2. BARRA DE SECCIONES (Estilo Playback: pills grandes y táctiles) -->
-    <section class="shrink-0 bg-studio-panel/80 border-b border-studio-border px-3 sm:px-5 py-2.5 flex items-center gap-2 overflow-x-auto">
-        <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400 shrink-0 mr-1">Secciones</span>
-        <div id="section-pads" class="flex items-center gap-2 flex-1">
-            <span class="text-xs text-slate-500 italic">Carga la demo o añade secciones para saltar en vivo.</span>
-        </div>
-        <button onclick="openSectionModal()"
-            class="shrink-0 px-3 py-1.5 rounded-full bg-studio-card hover:bg-studio-hover border border-studio-border text-xs font-semibold text-blue-400 transition active:scale-95">
-            + Sección
-        </button>
-    </section>
-
-    <!-- 3. ÁREA PRINCIPAL: MEZCLADOR (IZQ) + TIMELINE CON ONDAS (DER) -->
-    <main class="flex-1 flex flex-col overflow-hidden relative">
-
-        <!-- Sub-barra de ayuda y zoom -->
-        <div class="shrink-0 bg-studio-bg border-b border-studio-border px-3 sm:px-5 py-1.5 flex items-center justify-between gap-3 text-[11px] text-slate-400">
-            <div class="flex items-center gap-2 truncate">
-                <span class="inline-block w-2 h-2 rounded-full bg-blue-500 shrink-0"></span>
-                <span class="truncate">Arrastra una canción horizontalmente para solaparla con otra (Crossfade). Toca la regla para saltar.</span>
-            </div>
-            <div class="flex items-center gap-2 shrink-0">
-                <span class="hidden sm:inline">Zoom</span>
-                <button onclick="changeZoom(-10)" class="w-7 h-7 rounded-lg bg-studio-panel border border-studio-border hover:bg-studio-hover text-white flex items-center justify-center font-bold">−</button>
-                <span id="zoom-label" class="font-mono w-12 text-center text-slate-300">40px/s</span>
-                <button onclick="changeZoom(10)" class="w-7 h-7 rounded-lg bg-studio-panel border border-studio-border hover:bg-studio-hover text-white flex items-center justify-center font-bold">+</button>
-            </div>
-        </div>
-
-        <!-- Workspace Scrolleable -->
-        <div id="workspace" class="flex-1 overflow-auto relative">
-
-            <!-- Pantalla Vacía -->
-            <div id="empty-overlay" class="absolute inset-0 flex items-center justify-center p-6 z-20">
-                <div class="max-w-md w-full bg-studio-panel border border-studio-border rounded-3xl p-8 text-center space-y-5 shadow-2xl">
-                    <div class="w-16 h-16 mx-auto rounded-2xl bg-blue-500/10 border border-blue-500/20 flex items-center justify-center text-blue-400">
-                        <svg class="w-8 h-8" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M9 19V6l12-3v13M9 19c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zm12-3c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2z"/>
-                        </svg>
-                    </div>
-                    <div class="space-y-2">
-                        <h2 class="text-xl font-bold text-white">Tu estudio en vivo está listo</h2>
-                        <p class="text-xs sm:text-sm text-slate-400 leading-relaxed">
-                            Importa tus multitracks en <strong class="text-slate-200">.zip</strong> o pulsa <strong class="text-emerald-400">Cargar Demo</strong> para probar 2 canciones solapadas con ondas reales y secciones.
-                        </p>
-                    </div>
-                    <div class="flex flex-col sm:flex-row gap-2.5 pt-1">
-                        <button onclick="loadDemoProject()"
-                            class="flex-1 py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-semibold transition active:scale-95">
-                            Cargar Demo (2 Canciones)
-                        </button>
-                        <button onclick="document.getElementById('file-input').click()"
-                            class="flex-1 py-3 px-4 rounded-xl bg-studio-card hover:bg-studio-hover border border-studio-border text-slate-200 text-sm font-semibold transition active:scale-95">
-                            Importar .ZIP
-                        </button>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Tabla Unificada: Izquierda (Mixer fijo) | Derecha (Timeline con ondas) -->
-            <div id="timeline-table" class="hidden min-w-full flex flex-col relative">
-                <!-- Regla de tiempo sticky -->
-                <div class="sticky top-0 z-30 flex bg-studio-panel border-b border-studio-border h-10">
-                    <div class="sticky left-0 z-40 w-[250px] sm:w-[280px] shrink-0 bg-studio-panel border-r border-studio-border px-3.5 flex items-center justify-between text-[11px] font-bold tracking-wider text-slate-400">
-                        <span>MEZCLADOR</span>
-                        <span id="song-count-badge" class="px-2 py-0.5 rounded-full bg-studio-bg text-blue-400 font-mono text-[10px]">0</span>
-                    </div>
-                    <div id="ruler-container" class="relative flex-1 cursor-pointer bg-studio-panel" onclick="handleRulerClick(event)">
-                        <canvas id="ruler-canvas" class="block h-full"></canvas>
-                        <div id="playhead-handle" class="absolute top-0 w-3.5 h-3.5 -ml-[7px] bg-rose-500 pointer-events-none" style="clip-path: polygon(0 0, 100% 0, 50% 100%); left: 0px;"></div>
-                    </div>
-                </div>
-
-                <!-- Filas de canciones y tracks -->
-                <div id="songs-rows" class="relative flex flex-col"></div>
-
-                <!-- Línea vertical del Playhead -->
-                <div id="playhead-line" class="absolute top-10 bottom-0 w-[2px] bg-rose-500/90 pointer-events-none z-20" style="left: 280px;"></div>
-            </div>
-        </div>
-    </main>
-
-    <!-- Loading Overlay -->
-    <div id="loading-overlay" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
-        <div class="bg-studio-panel border border-studio-border rounded-2xl p-6 max-w-xs w-full text-center space-y-3 shadow-2xl">
-            <div class="w-8 h-8 border-2 border-blue-500 border-t-transparent rounded-full animate-spin mx-auto"></div>
-            <p id="loading-msg" class="text-sm font-medium text-white">Procesando multitracks...</p>
-            <div class="w-full h-1.5 bg-studio-bg rounded-full overflow-hidden">
-                <div id="loading-fill" class="h-full bg-blue-500 w-0 transition-all duration-200"></div>
-            </div>
-        </div>
+    <!-- BPM Dropdown + Ajuste fino -->
+    <div class="control-group">
+      <label for="bpmSelect">BPM</label>
+      <button class="btn-mini" id="bpmMinus">−</button>
+      <select id="bpmSelect"></select>
+      <button class="btn-mini" id="bpmPlus">+</button>
     </div>
 
-    <script>
-        // =========================================================================
-        // ESTADO GLOBAL — WorshipFlow DAW
-        // =========================================================================
-        let audioCtx = null;
-        let masterGain = null;
-        let masterVolume = 0.9;
+    <!-- Tono Dropdown -->
+    <div class="control-group">
+      <label for="keySelect">Tono</label>
+      <select id="keySelect"></select>
+    </div>
 
-        let currentBpm = 120;
-        let currentKey = 'Em';
-        const BPM_PRESETS = [
-            60, 62, 64, 66, 68, 70, 72, 74, 76, 78, 80,
-            84, 88, 92, 96, 100, 104, 108, 112, 116, 120,
-            124, 128, 132, 136, 140, 144, 150, 160, 170, 180
-        ];
-        const KEY_PRESETS = [
-            'C', 'C#/Db', 'D', 'Eb', 'E', 'F', 'F#/Gb', 'G', 'Ab', 'A', 'Bb', 'B',
-            'Am', 'Bbm', 'Bm', 'Cm', 'C#m', 'Dm', 'Ebm', 'Em', 'Fm', 'F#m', 'Gm', 'G#m'
-        ];
+    <div class="spacer"></div>
 
-        let songs = [];
-        let sections = [];
-        let activeSectionId = null;
-        let loopSection = false;
-        let liveMode = false;
+    <button id="btnTestAudio">🔊 Test Audio</button>
+    <button id="btnImport" class="btn-primary">+ Importar (.zip / stems)</button>
+    <button id="btnDemo" class="btn-green">Cargar Demo</button>
+    <input type="file" id="fileInput" accept=".zip,audio/*" multiple>
+  </div>
 
-        let isPlaying = false;
-        let startCtxTime = 0;
-        let pauseOffset = 0;
-        let projectDuration = 32;
-        let pxPerSecond = 40;
-        let rafId = null;
+  <!-- Barra de Secciones -->
+  <div class="sections-bar" id="sectionsBar">
+    <span class="label">SECCIONES:</span>
+    <span style="font-size:12px;color:var(--muted)" id="secHint">Carga una canción o demo para saltar por secciones.</span>
+    <button class="pill" id="btnAddSection">+ Sección</button>
+  </div>
 
-        const GUIDE_WORDS = ['click', 'clic', 'guide', 'guia', 'guía', 'cues', 'metronomo', 'metrónomo'];
-        const AUDIO_EXTS = ['.mp3', '.wav', '.m4a', '.ogg', '.aac', '.flac'];
-        const SONG_COLORS = [
-            { name: 'blue',   hex: '#3b82f6', bg: 'rgba(59,130,246,0.16)',  border: 'border-blue-500/40',   badge: 'bg-blue-500/20 text-blue-300' },
-            { name: 'emerald',hex: '#10b981', bg: 'rgba(16,185,129,0.16)',  border: 'border-emerald-500/40',badge: 'bg-emerald-500/20 text-emerald-300' },
-            { name: 'amber',  hex: '#f59e0b', bg: 'rgba(245,158,11,0.16)',  border: 'border-amber-500/40',  badge: 'bg-amber-500/20 text-amber-300' },
-            { name: 'purple', hex: '#a855f7', bg: 'rgba(168,85,247,0.16)',  border: 'border-purple-500/40', badge: 'bg-purple-500/20 text-purple-300' }
-        ];
-        const SECTION_STYLES = {
-            blue:    'bg-blue-500/15 border-blue-500/40 text-blue-300 hover:bg-blue-500/25',
-            emerald: 'bg-emerald-500/15 border-emerald-500/40 text-emerald-300 hover:bg-emerald-500/25',
-            amber:   'bg-amber-500/15 border-amber-500/40 text-amber-300 hover:bg-amber-500/25',
-            purple:  'bg-purple-500/15 border-purple-500/40 text-purple-300 hover:bg-purple-500/25',
-            rose:    'bg-rose-500/15 border-rose-500/40 text-rose-300 hover:bg-rose-500/25'
-        };
+  <!-- Timeline + Mezclador -->
+  <div class="workspace">
+    <div class="timeline-wrap" id="timelineWrap">
+      <canvas class="ruler" id="rulerCanvas"></canvas>
+      <div class="tracks-container" id="tracksContainer">
+        <div class="playhead" id="playhead" style="left:0px;"></div>
+        <div class="empty" id="emptyState">
+          <div class="empty-card">
+            <h2>Tu estudio en vivo está listo</h2>
+            <p>Importa tus multitracks en <b>.zip</b> (o archivos sueltos) y se alinearán exactamente en <b>00:00.0</b>, o prueba la demo de 2 canciones con crossfade.</p>
+            <div class="empty-actions">
+              <button class="btn-green" id="btnDemo2">Cargar Demo (2 Canciones)</button>
+              <button class="btn-primary" id="btnImport2">Importar .ZIP</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
 
-        // Inicializar dropdowns de BPM y Tono
-        function initSelectors() {
-            const bpmSel = document.getElementById('bpm-select');
-            bpmSel.innerHTML = BPM_PRESETS.map(b => `<option value="${b}">${b}</option>`).join('');
-            bpmSel.value = String(currentBpm);
+    <div class="mixer" id="mixer"></div>
+  </div>
+</div>
 
-            const keySel = document.getElementById('key-select');
-            keySel.innerHTML = KEY_PRESETS.map(k => `<option value="${k}">${k}</option>`).join('');
-            keySel.value = currentKey;
+<script>
+(() => {
+  const PX_PER_SEC = 28;
+  let audioCtx = null;
+  let songs = [];      // { id, name, startTime, duration, stems: [{ id, name, buffer, peaks, gain, pan, mute, solo, color }] }
+  let sections = [];   // { name, time }
+  let isPlaying = false;
+  let isLooping = false;
+  let playStartCtxTime = 0;
+  let pauseOffset = 0;
+  let activeSources = [];
+  let rafId = null;
+  let activeSectionIdx = -1;
+
+  const $ = id => document.getElementById(id);
+  const colors = ['#3b82f6','#10b981','#f59e0b','#a855f7','#ec4899','#06b6d4','#f97316'];
+
+  // Inicializar Dropdowns de BPM y Tono
+  const bpmSelect = $('bpmSelect');
+  for (let b = 60; b <= 180; b++) {
+    const opt = document.createElement('option');
+    opt.value = b; opt.textContent = b;
+    if (b === 120) opt.selected = true;
+    bpmSelect.appendChild(opt);
+  }
+  $('bpmMinus').onclick = () => { bpmSelect.value = Math.max(60, Number(bpmSelect.value) - 1); };
+  $('bpmPlus').onclick = () => { bpmSelect.value = Math.min(180, Number(bpmSelect.value) + 1); };
+
+  const keySelect = $('keySelect');
+  const keys = ['C','C#','D','Eb','E','F','F#','G','Ab','A','Bb','B','Cm','C#m','Dm','Ebm','Em','Fm','F#m','Gm','Abm','Am','Bbm','Bm'];
+  keys.forEach(k => {
+    const opt = document.createElement('option');
+    opt.value = k; opt.textContent = k;
+    if (k === 'G') opt.selected = true;
+    keySelect.appendChild(opt);
+  });
+
+  function ensureAudio() {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    return audioCtx;
+  }
+
+  // Test Audio (Beep)
+  $('btnTestAudio').onclick = () => {
+    const ctx = ensureAudio();
+    const osc = ctx.createOscillator();
+    const g = ctx.createGain();
+    osc.type = 'sine'; osc.frequency.value = 660;
+    g.gain.setValueAtTime(0.18, ctx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.25);
+    osc.connect(g); g.connect(ctx.destination);
+    osc.start(); osc.stop(ctx.currentTime + 0.25);
+  };
+
+  // Precalcular picos ligeros para iPad
+  function computePeaks(buffer, targetPoints = 900) {
+    const data = buffer.getChannelData(0);
+    const step = Math.max(1, Math.floor(data.length / targetPoints));
+    const peaks = new Float32Array(Math.ceil(data.length / step));
+    for (let i = 0; i < peaks.length; i++) {
+      let max = 0;
+      const start = i * step;
+      const end = Math.min(data.length, start + step);
+      for (let j = start; j < end; j += Math.max(1, Math.floor(step / 16))) {
+        const v = Math.abs(data[j]);
+        if (v > max) max = v;
+      }
+      peaks[i] = max;
+    }
+    return peaks;
+  }
+
+  function autoPan(name) {
+    const n = name.toLowerCase();
+    return (n.includes('click') || n.includes('guide') || n.includes('guia') || n.includes('guía')) ? -1 : 1;
+  }
+
+  function totalDuration() {
+    let max = 10;
+    songs.forEach(s => max = Math.max(max, s.startTime + s.duration));
+    return max;
+  }
+
+  function formatTime(sec) {
+    const s = Math.max(0, sec);
+    const m = Math.floor(s / 60);
+    const rem = (s % 60).toFixed(1).padStart(4, '0');
+    return `${String(m).padStart(2,'0')}:${rem}`;
+  }
+
+  // Importación de .zip o archivos sueltos
+  $('btnImport').onclick = () => $('fileInput').click();
+  $('btnImport2').onclick = () => $('fileInput').click();
+  $('fileInput').onchange = async (e) => {
+    const files = Array.from(e.target.files);
+    if (!files.length) return;
+    const ctx = ensureAudio();
+
+    const zipFiles = files.filter(f => f.name.toLowerCase().endsWith('.zip'));
+    const audioFiles = files.filter(f => !f.name.toLowerCase().endsWith('.zip'));
+
+    if (zipFiles.length) {
+      for (const zf of zipFiles) {
+        const zip = await JSZip.loadAsync(zf);
+        const entries = Object.values(zip.files).filter(entry =>
+          !entry.dir && !entry.name.includes('__MACOSX') && /\.(wav|mp3|m4a|ogg|aac)$/i.test(entry.name)
+        );
+        const stems = [];
+        let maxDur = 0;
+        let ci = 0;
+        for (const entry of entries) {
+          const ab = await entry.async('arraybuffer');
+          const buf = await ctx.decodeAudioData(ab.slice(0));
+          maxDur = Math.max(maxDur, buf.duration);
+          const cleanName = entry.name.split('/').pop().replace(/\.[^.]+$/, '');
+          stems.push({
+            id: crypto.randomUUID(), name: cleanName, buffer: buf,
+            peaks: computePeaks(buf), gain: 0.85, pan: autoPan(cleanName),
+            mute: false, solo: false, color: colors[ci++ % colors.length]
+          });
         }
-
-        function setBpmValue(val) {
-            const num = Math.max(40, Math.min(240, parseInt(val, 10) || 120));
-            currentBpm = num;
-            const sel = document.getElementById('bpm-select');
-            // Si no existe en la lista (por ajuste fino con -/+), añadir opción temporal
-            let opt = Array.from(sel.options).find(o => Number(o.value) === num);
-            if (!opt) {
-                opt = document.createElement('option');
-                opt.value = String(num);
-                opt.textContent = String(num);
-                sel.appendChild(opt);
-                const sorted = Array.from(sel.options).sort((a, b) => Number(a.value) - Number(b.value));
-                sel.innerHTML = '';
-                sorted.forEach(o => sel.appendChild(o));
-            }
-            sel.value = String(num);
+        if (stems.length) {
+          const startAt = songs.length === 0 ? 0 : Math.max(0, totalDuration() - 3);
+          songs.push({ id: crypto.randomUUID(), name: zf.name.replace(/\.zip$/i,''), startTime: startAt, duration: maxDur, stems });
         }
-
-        function onBpmChange(val) {
-            setBpmValue(val);
-            showToast(`Click ajustado a ${currentBpm} BPM`, 'info');
-        }
-
-        function stepBpm(delta) {
-            setBpmValue(currentBpm + delta);
-        }
-
-        function onKeyChange(val) {
-            currentKey = val;
-            showToast(`Tono seleccionado: ${currentKey}`, 'info');
-        }
-
-        function getSidebarWidth() {
-            return window.innerWidth < 640 ? 250 : 280;
-        }
-
-        function ensureAudio() {
-            if (!audioCtx) {
-                const AC = window.AudioContext || window.webkitAudioContext;
-                audioCtx = new AC();
-                masterGain = audioCtx.createGain();
-                masterGain.gain.value = masterVolume;
-                masterGain.connect(audioCtx.destination);
-            }
-            if (audioCtx.state === 'suspended') {
-                audioCtx.resume().catch(() => {});
-            }
-        }
-
-        // Botón rápido para probar desbloqueo de audio en iPad
-        function testAudioBeep() {
-            ensureAudio();
-            const osc = audioCtx.createOscillator();
-            const g = audioCtx.createGain();
-            osc.type = 'sine';
-            osc.frequency.setValueAtTime(880, audioCtx.currentTime);
-            g.gain.setValueAtTime(0.001, audioCtx.currentTime);
-            g.gain.exponentialRampToValueAtTime(0.25, audioCtx.currentTime + 0.02);
-            g.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 0.25);
-            osc.connect(g);
-            g.connect(masterGain);
-            osc.start();
-            osc.stop(audioCtx.currentTime + 0.28);
-            showToast('Beep enviado. Si no escuchas nada, revisa el volumen o modo silencio.', 'info');
-        }
-
-        function showToast(msg, type = 'info') {
-            const c = document.getElementById('toast-container');
-            const el = document.createElement('div');
-            const style = {
-                info: 'border-blue-500/40 text-blue-200',
-                success: 'border-emerald-500/40 text-emerald-200',
-                warning: 'border-amber-500/40 text-amber-200',
-                error: 'border-rose-500/40 text-rose-200'
-            }[type] || 'border-slate-600 text-slate-200';
-            el.className = `pointer-events-auto bg-studio-panel border ${style} rounded-xl px-4 py-2.5 text-xs font-medium shadow-2xl transition-all duration-300 opacity-0 translate-y-2`;
-            el.textContent = msg;
-            c.appendChild(el);
-            requestAnimationFrame(() => el.classList.remove('opacity-0', 'translate-y-2'));
-            setTimeout(() => {
-                el.classList.add('opacity-0', 'translate-y-1');
-                setTimeout(() => el.remove(), 300);
-            }, 3200);
-        }
-
-        function isGuideName(name) {
-            const l = name.toLowerCase();
-            return GUIDE_WORDS.some(w => l.includes(w));
-        }
-
-        function cleanName(filename) {
-            return filename.split('/').pop().replace(/\.[^/.]+$/, '').replace(/[_-]+/g, ' ').trim();
-        }
-
-        function fmtTime(sec) {
-            if (!isFinite(sec) || sec < 0) sec = 0;
-            const m = Math.floor(sec / 60);
-            const s = Math.floor(sec % 60);
-            const d = Math.floor((sec % 1) * 10);
-            return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}.${d}`;
-        }
-
-        function fmtShort(sec) {
-            const m = Math.floor(sec / 60);
-            const s = Math.floor(sec % 60);
-            return `${m}:${String(s).padStart(2, '0')}`;
-        }
-
-        function recalcProjectDuration() {
-            let maxEnd = 24;
-            songs.forEach(s => {
-                const end = s.startOffset + s.duration;
-                if (end > maxEnd) maxEnd = end;
-            });
-            projectDuration = Math.ceil(maxEnd + 6);
-        }
-
-        // =========================================================================
-        // IMPORTACIÓN DE CANCIONES (.ZIP / STEMS)
-        // =========================================================================
-        async function handleImportFiles(fileList) {
-            ensureAudio();
-            const files = Array.from(fileList);
-            if (!files.length) return;
-
-            const overlay = document.getElementById('loading-overlay');
-            const msg = document.getElementById('loading-msg');
-            const fill = document.getElementById('loading-fill');
-            overlay.classList.remove('hidden');
-            fill.style.width = '5%';
-
-            try {
-                let defaultStart = 0;
-                if (songs.length > 0) {
-                    const lastEnd = Math.max(...songs.map(s => s.startOffset + s.duration));
-                    defaultStart = Math.max(0, Math.floor(lastEnd - 2));
-                }
-
-                const looseAudios = [];
-
-                for (const file of files) {
-                    const lower = file.name.toLowerCase();
-                    if (lower.endsWith('.zip')) {
-                        msg.textContent = `Abriendo ${file.name}...`;
-                        const zip = await JSZip.loadAsync(file);
-                        const entries = Object.values(zip.files).filter(e => {
-                            if (e.dir || e.name.includes('__MACOSX')) return false;
-                            const base = e.name.split('/').pop();
-                            if (base.startsWith('.')) return false;
-                            return AUDIO_EXTS.some(ext => base.toLowerCase().endsWith(ext));
-                        });
-
-                        if (!entries.length) {
-                            showToast(`Sin audios válidos en ${file.name}`, 'warning');
-                            continue;
-                        }
-
-                        const newTracks = [];
-                        let songDur = 0;
-                        for (let i = 0; i < entries.length; i++) {
-                            const entry = entries[i];
-                            msg.textContent = `Decodificando (${i + 1}/${entries.length}): ${cleanName(entry.name)}`;
-                            fill.style.width = `${Math.round(((i + 1) / entries.length) * 100)}%`;
-                            const ab = await entry.async('arraybuffer');
-                            const buf = await audioCtx.decodeAudioData(ab.slice(0));
-                            songDur = Math.max(songDur, buf.duration);
-                            const name = cleanName(entry.name);
-                            const isGuide = isGuideName(name);
-                            newTracks.push({
-                                id: 't_' + Math.random().toString(36).slice(2, 9),
-                                name,
-                                buffer: buf,
-                                volume: isGuide ? 0.85 : 0.8,
-                                pan: isGuide ? -1 : (liveMode ? 1 : 0),
-                                muted: false,
-                                solo: false,
-                                isGuide
-                            });
-                        }
-
-                        const color = SONG_COLORS[songs.length % SONG_COLORS.length];
-                        songs.push({
-                            id: 's_' + Math.random().toString(36).slice(2, 9),
-                            name: cleanName(file.name),
-                            color,
-                            startOffset: defaultStart,
-                            fadeIn: 0,
-                            fadeOut: 2,
-                            collapsed: false,
-                            duration: songDur,
-                            tracks: newTracks
-                        });
-                        showToast(`Canción "${cleanName(file.name)}" agregada.`, 'success');
-                        defaultStart += Math.max(0, Math.floor(songDur - 2));
-                    } else if (AUDIO_EXTS.some(ext => lower.endsWith(ext)) || file.type.startsWith('audio/')) {
-                        looseAudios.push(file);
-                    }
-                }
-
-                if (looseAudios.length > 0) {
-                    const newTracks = [];
-                    let songDur = 0;
-                    for (let i = 0; i < looseAudios.length; i++) {
-                        const f = looseAudios[i];
-                        msg.textContent = `Decodificando (${i + 1}/${looseAudios.length}): ${cleanName(f.name)}`;
-                        fill.style.width = `${Math.round(((i + 1) / looseAudios.length) * 100)}%`;
-                        const ab = await f.arrayBuffer();
-                        const buf = await audioCtx.decodeAudioData(ab.slice(0));
-                        songDur = Math.max(songDur, buf.duration);
-                        const name = cleanName(f.name);
-                        const isGuide = isGuideName(name);
-                        newTracks.push({
-                            id: 't_' + Math.random().toString(36).slice(2, 9),
-                            name,
-                            buffer: buf,
-                            volume: isGuide ? 0.85 : 0.8,
-                            pan: isGuide ? -1 : (liveMode ? 1 : 0),
-                            muted: false,
-                            solo: false,
-                            isGuide
-                        });
-                    }
-                    const color = SONG_COLORS[songs.length % SONG_COLORS.length];
-                    songs.push({
-                        id: 's_' + Math.random().toString(36).slice(2, 9),
-                        name: `Canción ${songs.length + 1}`,
-                        color,
-                        startOffset: defaultStart,
-                        fadeIn: 0,
-                        fadeOut: 2,
-                        collapsed: false,
-                        duration: songDur,
-                        tracks: newTracks
-                    });
-                    showToast(`${looseAudios.length} stems importados.`, 'success');
-                }
-
-                recalcProjectDuration();
-                renderAll();
-            } catch (err) {
-                console.error(err);
-                showToast('Error al leer o decodificar los archivos de audio.', 'error');
-            } finally {
-                overlay.classList.add('hidden');
-                fill.style.width = '0%';
-                document.getElementById('file-input').value = '';
-            }
-        }
-
-        // =========================================================================
-        // DEMO: 2 CANCIONES SINTETIZADAS SOLAPADAS (16s cada una, 4s de crossfade)
-        // =========================================================================
-        async function loadDemoProject() {
-            ensureAudio();
-            if (isPlaying) stopPlayback();
-
-            const sr = audioCtx.sampleRate;
-            const makeClick = (dur, bpm) => {
-                const len = Math.floor(sr * dur);
-                const buf = audioCtx.createBuffer(1, len, sr);
-                const d = buf.getChannelData(0);
-                const step = 60 / bpm;
-                for (let b = 0; b < dur / step; b++) {
-                    const start = Math.floor(b * step * sr);
-                    const freq = b % 4 === 0 ? 1250 : 880;
-                    const clen = Math.floor(sr * 0.04);
-                    for (let i = 0; i < clen && start + i < len; i++) {
-                        d[start + i] = Math.sin(2 * Math.PI * freq * (i / sr)) * Math.exp(-i / (sr * 0.009)) * 0.5;
-                    }
-                }
-                return buf;
-            };
-
-            const makePad = (dur, freqs) => {
-                const len = Math.floor(sr * dur);
-                const buf = audioCtx.createBuffer(2, len, sr);
-                const l = buf.getChannelData(0), r = buf.getChannelData(1);
-                for (let i = 0; i < len; i++) {
-                    const t = i / sr;
-                    let s = 0;
-                    freqs.forEach((f, idx) => s += Math.sin(2 * Math.PI * (f + (idx % 2 ? 0.4 : -0.4)) * t) * 0.09);
-                    const swell = 0.65 + 0.35 * Math.sin(2 * Math.PI * 0.25 * t);
-                    l[i] = s * swell; r[i] = s * swell * 0.96;
-                }
-                return buf;
-            };
-
-            const makeBass = (dur, roots, bpm) => {
-                const len = Math.floor(sr * dur);
-                const buf = audioCtx.createBuffer(1, len, sr);
-                const d = buf.getChannelData(0);
-                const bar = (60 / bpm) * 4;
-                for (let i = 0; i < len; i++) {
-                    const t = i / sr;
-                    const f = roots[Math.floor(t / bar) % roots.length];
-                    const bp = (t % bar) / bar;
-                    d[i] = (Math.sin(2 * Math.PI * f * t) * 0.45 + Math.sin(4 * Math.PI * f * t) * 0.12) * Math.min(1, bp * 18) * Math.exp(-bp * 1.5);
-                }
-                return buf;
-            };
-
-            const makeKeys = (dur, chords, bpm) => {
-                const len = Math.floor(sr * dur);
-                const buf = audioCtx.createBuffer(2, len, sr);
-                const l = buf.getChannelData(0), r = buf.getChannelData(1);
-                const beat = 60 / bpm;
-                const bar = beat * 4;
-                for (let i = 0; i < len; i++) {
-                    const t = i / sr;
-                    const ch = chords[Math.floor(t / bar) % chords.length];
-                    const env = Math.exp(-(t % beat) * 4.5);
-                    let s = 0;
-                    ch.forEach(f => s += Math.sin(2 * Math.PI * f * t) * 0.11);
-                    l[i] = s * env; r[i] = s * env * 0.9;
-                }
-                return buf;
-            };
-
-            const dur = 16;
-            const bpm = 120;
-            setBpmValue(bpm);
-            document.getElementById('key-select').value = 'Em';
-            currentKey = 'Em';
-
-            songs = [
-                {
-                    id: 'demo_s1',
-                    name: 'Alabanza Intro (Em)',
-                    color: SONG_COLORS[0],
-                    startOffset: 0,
-                    fadeIn: 0,
-                    fadeOut: 4,
-                    collapsed: false,
-                    duration: dur,
-                    tracks: [
-                        { id: 'd1_c', name: 'Click 120BPM', buffer: makeClick(dur, bpm), volume: 0.75, pan: -1, muted: false, solo: false, isGuide: true },
-                        { id: 'd1_p', name: 'Pad Em',       buffer: makePad(dur, [164.81, 246.94, 329.63]), volume: 0.85, pan: 0, muted: false, solo: false, isGuide: false },
-                        { id: 'd1_b', name: 'Bajo Em',      buffer: makeBass(dur, [82.41, 65.41, 98.00, 73.42], bpm), volume: 0.8, pan: 0, muted: false, solo: false, isGuide: false },
-                        { id: 'd1_k', name: 'Keys Intro',   buffer: makeKeys(dur, [[329.63,392.00,493.88],[261.63,329.63,392.00],[246.94,293.66,392.00],[293.66,369.99,440.00]], bpm), volume: 0.75, pan: 0, muted: false, solo: false, isGuide: false }
-                    ]
-                },
-                {
-                    id: 'demo_s2',
-                    name: 'Coro Final (G)',
-                    color: SONG_COLORS[1],
-                    startOffset: 12,
-                    fadeIn: 4,
-                    fadeOut: 2,
-                    collapsed: false,
-                    duration: dur,
-                    tracks: [
-                        { id: 'd2_c', name: 'Click 120BPM', buffer: makeClick(dur, bpm), volume: 0.75, pan: -1, muted: false, solo: false, isGuide: true },
-                        { id: 'd2_p', name: 'Pad G',        buffer: makePad(dur, [196.00, 293.66, 392.00]), volume: 0.85, pan: 0, muted: false, solo: false, isGuide: false },
-                        { id: 'd2_b', name: 'Bajo G',       buffer: makeBass(dur, [98.00, 110.00, 82.41, 65.41], bpm), volume: 0.8, pan: 0, muted: false, solo: false, isGuide: false },
-                        { id: 'd2_k', name: 'Acordes Coro', buffer: makeKeys(dur, [[392.00,493.88,587.33],[293.66,369.99,440.00],[329.63,392.00,493.88],[261.63,329.63,392.00]], bpm), volume: 0.8, pan: 0, muted: false, solo: false, isGuide: false }
-                    ]
-                }
-            ];
-
-            sections = [
-                { id: 'sec_1', name: 'Intro',      startTime: 0,  color: 'blue' },
-                { id: 'sec_2', name: 'Verso',      startTime: 6,  color: 'purple' },
-                { id: 'sec_3', name: 'Transición', startTime: 12, color: 'emerald' },
-                { id: 'sec_4', name: 'Coro Final', startTime: 16, color: 'amber' }
-            ];
-            activeSectionId = 'sec_1';
-            pauseOffset = 0;
-
-            recalcProjectDuration();
-            renderAll();
-            showToast('Demo cargada: 2 canciones solapadas con 4s de crossfade.', 'success');
-        }
-
-        // =========================================================================
-        // MOTOR DE AUDIO SINCRONIZADO
-        // =========================================================================
-        function isAnySolo() {
-            return songs.some(s => s.tracks.some(t => t.solo));
-        }
-
-        function getTrackGain(track) {
-            if (isAnySolo() && !track.solo) return 0;
-            return track.muted ? 0 : track.volume;
-        }
-
-        function stopSources() {
-            songs.forEach(s => {
-                s.tracks.forEach(t => {
-                    if (t.sourceNode) {
-                        try { t.sourceNode.stop(); t.sourceNode.disconnect(); } catch (e) {}
-                        t.sourceNode = null;
-                    }
-                });
-            });
-        }
-
-        function startPlayback(offset = pauseOffset) {
-            if (!songs.length) {
-                showToast('Carga primero una canción o la Demo.', 'warning');
-                return;
-            }
-            ensureAudio();
-            stopSources();
-
-            const now = audioCtx.currentTime;
-            startCtxTime = now - offset;
-
-            songs.forEach(song => {
-                const songStart = song.startOffset;
-                const songEnd = songStart + song.duration;
-                if (offset >= songEnd) return;
-
-                const songGain = audioCtx.createGain();
-                songGain.connect(masterGain);
-
-                const delay = Math.max(0, songStart - offset);
-                const bufferOffset = Math.max(0, offset - songStart);
-                const whenToStart = now + delay;
-                const playRemaining = song.duration - bufferOffset;
-
-                const fIn = Math.min(song.fadeIn, song.duration * 0.5);
-                const fOut = Math.min(song.fadeOut, song.duration * 0.5);
-
-                if (bufferOffset < fIn && fIn > 0) {
-                    const startVal = bufferOffset / fIn;
-                    songGain.gain.setValueAtTime(Math.max(0.0001, startVal), whenToStart);
-                    songGain.gain.linearRampToValueAtTime(1, whenToStart + (fIn - bufferOffset));
-                } else {
-                    songGain.gain.setValueAtTime(1, whenToStart);
-                }
-
-                if (fOut > 0 && playRemaining > 0) {
-                    const fadeOutStartInSong = song.duration - fOut;
-                    if (bufferOffset < fadeOutStartInSong) {
-                        const timeUntilFadeOut = fadeOutStartInSong - bufferOffset;
-                        songGain.gain.setValueAtTime(1, whenToStart + timeUntilFadeOut);
-                        songGain.gain.linearRampToValueAtTime(0.0001, whenToStart + playRemaining);
-                    } else {
-                        const curFadeRatio = Math.max(0.0001, (song.duration - bufferOffset) / fOut);
-                        songGain.gain.setValueAtTime(curFadeRatio, whenToStart);
-                        songGain.gain.linearRampToValueAtTime(0.0001, whenToStart + playRemaining);
-                    }
-                }
-
-                song.tracks.forEach(track => {
-                    if (!track.buffer || bufferOffset >= track.buffer.duration) return;
-
-                    const src = audioCtx.createBufferSource();
-                    src.buffer = track.buffer;
-
-                    const gNode = audioCtx.createGain();
-                    gNode.gain.value = getTrackGain(track);
-
-                    const pNode = audioCtx.createStereoPanner();
-                    pNode.pan.value = track.pan;
-
-                    src.connect(gNode);
-                    gNode.connect(pNode);
-                    pNode.connect(songGain);
-
-                    src.start(whenToStart, bufferOffset);
-
-                    track.sourceNode = src;
-                    track.gainNode = gNode;
-                    track.panNode = pNode;
-                });
-            });
-
-            isPlaying = true;
-            updatePlayBtnUI();
-            startAnimationLoop();
-        }
-
-        function pausePlayback() {
-            if (!isPlaying) return;
-            pauseOffset = audioCtx.currentTime - startCtxTime;
-            stopSources();
-            isPlaying = false;
-            cancelAnimationFrame(rafId);
-            updatePlayBtnUI();
-        }
-
-        function stopPlayback() {
-            stopSources();
-            isPlaying = false;
-            pauseOffset = 0;
-            cancelAnimationFrame(rafId);
-            updatePlayheadUI(0);
-            updatePlayBtnUI();
-        }
-
-        function togglePlayPause() {
-            if (isPlaying) pausePlayback();
-            else startPlayback(pauseOffset);
-        }
-
-        function updatePlayBtnUI() {
-            document.getElementById('icon-play').classList.toggle('hidden', isPlaying);
-            document.getElementById('icon-pause').classList.toggle('hidden', !isPlaying);
-        }
-
-        function getActiveSectionBounds() {
-            if (!activeSectionId || !sections.length) return null;
-            const sorted = [...sections].sort((a, b) => a.startTime - b.startTime);
-            const idx = sorted.findIndex(s => s.id === activeSectionId);
-            if (idx === -1) return null;
-            const start = sorted[idx].startTime;
-            const end = idx + 1 < sorted.length ? sorted[idx + 1].startTime : projectDuration - 4;
-            return { start, end };
-        }
-
-        function startAnimationLoop() {
-            cancelAnimationFrame(rafId);
-            function tick() {
-                if (!isPlaying) return;
-                const cur = audioCtx.currentTime - startCtxTime;
-
-                if (loopSection) {
-                    const bounds = getActiveSectionBounds();
-                    if (bounds && cur >= bounds.end) {
-                        startPlayback(bounds.start);
-                        return;
-                    }
-                }
-
-                if (cur >= projectDuration) {
-                    stopPlayback();
-                    return;
-                }
-
-                updatePlayheadUI(cur);
-                rafId = requestAnimationFrame(tick);
-            }
-            rafId = requestAnimationFrame(tick);
-        }
-
-        function updatePlayheadUI(sec) {
-            document.getElementById('time-display').textContent = fmtTime(sec);
-            const x = sec * pxPerSecond;
-            document.getElementById('playhead-handle').style.left = `${x}px`;
-            document.getElementById('playhead-line').style.left = `${getSidebarWidth() + x}px`;
-        }
-
-        // =========================================================================
-        // CONTROLES GLOBALES & DE CANAL
-        // =========================================================================
-        function setMasterVolume(v) {
-            masterVolume = parseFloat(v);
-            if (masterGain && audioCtx) masterGain.gain.setTargetAtTime(masterVolume, audioCtx.currentTime, 0.02);
-        }
-
-        function toggleLoopSection() {
-            loopSection = !loopSection;
-            const btn = document.getElementById('btn-loop');
-            if (loopSection) {
-                btn.classList.add('bg-amber-500/20', 'text-amber-300', 'border', 'border-amber-500/40');
-                btn.classList.remove('text-slate-400');
-                showToast('Loop de sección activado.', 'info');
-            } else {
-                btn.classList.remove('bg-amber-500/20', 'text-amber-300', 'border', 'border-amber-500/40');
-                btn.classList.add('text-slate-400');
-            }
-        }
-
-        function toggleLiveMode() {
-            liveMode = !liveMode;
-            const dot = document.getElementById('live-dot');
-            const btn = document.getElementById('btn-live-lr');
-            if (liveMode) {
-                dot.classList.replace('bg-slate-500', 'bg-emerald-400');
-                btn.classList.add('border-emerald-500/40', 'text-emerald-300');
-                songs.forEach(s => s.tracks.forEach(t => t.pan = t.isGuide ? -1 : 1));
-                showToast('Modo Vivo L/R: Click/Guía a Izquierda, Música a Derecha.', 'success');
-            } else {
-                dot.classList.replace('bg-emerald-400', 'bg-slate-500');
-                btn.classList.remove('border-emerald-500/40', 'text-emerald-300');
-                songs.forEach(s => s.tracks.forEach(t => t.pan = t.isGuide ? -1 : 0));
-                showToast('Modo Estéreo/Centro.', 'info');
-            }
-            applyLiveParams();
-            renderSongsRows();
-        }
-
-        function applyLiveParams() {
-            if (!audioCtx) return;
-            songs.forEach(s => s.tracks.forEach(t => {
-                if (t.gainNode) t.gainNode.gain.setTargetAtTime(getTrackGain(t), audioCtx.currentTime, 0.02);
-                if (t.panNode) t.panNode.pan.setTargetAtTime(t.pan, audioCtx.currentTime, 0.02);
-            }));
-        }
-
-        function setTrackVol(songId, trackId, val) {
-            const s = songs.find(x => x.id === songId);
-            const t = s?.tracks.find(x => x.id === trackId);
-            if (!t) return;
-            t.volume = parseFloat(val);
-            applyLiveParams();
-        }
-
-        function toggleMute(songId, trackId) {
-            const s = songs.find(x => x.id === songId);
-            const t = s?.tracks.find(x => x.id === trackId);
-            if (!t) return;
-            t.muted = !t.muted;
-            applyLiveParams();
-            renderSongsRows();
-        }
-
-        function toggleSolo(songId, trackId) {
-            const s = songs.find(x => x.id === songId);
-            const t = s?.tracks.find(x => x.id === trackId);
-            if (!t) return;
-            t.solo = !t.solo;
-            applyLiveParams();
-            renderSongsRows();
-        }
-
-        function cyclePan(songId, trackId) {
-            const s = songs.find(x => x.id === songId);
-            const t = s?.tracks.find(x => x.id === trackId);
-            if (!t) return;
-            t.pan = t.pan === -1 ? 0 : (t.pan === 0 ? 1 : -1);
-            applyLiveParams();
-            renderSongsRows();
-        }
-
-        function updateSongFade(songId, field, val) {
-            const s = songs.find(x => x.id === songId);
-            if (!s) return;
-            s[field] = Math.max(0, parseFloat(val) || 0);
-            if (isPlaying) startPlayback(audioCtx.currentTime - startCtxTime);
-            renderSongsRows();
-        }
-
-        function toggleSongCollapse(songId) {
-            const s = songs.find(x => x.id === songId);
-            if (!s) return;
-            s.collapsed = !s.collapsed;
-            renderSongsRows();
-        }
-
-        function removeSong(songId) {
-            songs = songs.filter(s => s.id !== songId);
-            if (!songs.length) stopPlayback();
-            recalcProjectDuration();
-            renderAll();
-            showToast('Canción quitada del proyecto.', 'info');
-        }
-
-        function changeZoom(delta) {
-            pxPerSecond = Math.max(15, Math.min(120, pxPerSecond + delta));
-            document.getElementById('zoom-label').textContent = `${pxPerSecond}px/s`;
-            renderAll();
-        }
-
-        function handleRulerClick(e) {
-            const rect = e.currentTarget.getBoundingClientRect();
-            const clickX = e.clientX - rect.left;
-            const targetSec = Math.max(0, Math.min(projectDuration, clickX / pxPerSecond));
-            pauseOffset = targetSec;
-            updatePlayheadUI(targetSec);
-            if (isPlaying) startPlayback(targetSec);
-        }
-
-        // =========================================================================
-        // SECCIONES (Estilo Playback)
-        // =========================================================================
-        function openSectionModal() {
-            const cur = isPlaying ? (audioCtx.currentTime - startCtxTime) : pauseOffset;
-            document.getElementById('sec-start-input').value = cur.toFixed(1);
-            document.getElementById('sec-name-input').value = '';
-            document.getElementById('section-modal').classList.remove('hidden');
-        }
-        function closeSectionModal() {
-            document.getElementById('section-modal').classList.add('hidden');
-        }
-        function confirmAddSection() {
-            const name = document.getElementById('sec-name-input').value.trim() || 'Sección';
-            const startTime = Math.max(0, parseFloat(document.getElementById('sec-start-input').value) || 0);
-            const color = document.getElementById('sec-color-input').value;
-            const newSec = { id: 'sec_' + Date.now(), name, startTime, color };
-            sections.push(newSec);
-            sections.sort((a, b) => a.startTime - b.startTime);
-            activeSectionId = newSec.id;
-            closeSectionModal();
-            renderSections();
-            drawRuler();
-        }
-
-        function jumpToSection(secId) {
-            const sec = sections.find(s => s.id === secId);
-            if (!sec) return;
-            activeSectionId = sec.id;
-            pauseOffset = sec.startTime;
-            updatePlayheadUI(sec.startTime);
-            renderSections();
-            if (isPlaying) startPlayback(sec.startTime);
-            else showToast(`Saltaste a "${sec.name}" (${fmtShort(sec.startTime)})`, 'info');
-        }
-
-        function renderSections() {
-            const el = document.getElementById('section-pads');
-            if (!sections.length) {
-                el.innerHTML = `<span class="text-xs text-slate-500 italic">Usa "+ Sección" para marcar Intro, Verso, Coro o Puente.</span>`;
-                return;
-            }
-            el.innerHTML = sections.map(sec => {
-                const isAct = sec.id === activeSectionId;
-                const cls = SECTION_STYLES[sec.color] || SECTION_STYLES.blue;
-                return `
-                    <button onclick="jumpToSection('${sec.id}')"
-                        class="shrink-0 px-4 py-2 rounded-full border text-xs font-semibold flex items-center gap-2 transition active:scale-95 ${cls} ${isAct ? 'ring-2 ring-white/50 shadow-lg' : ''}">
-                        <span>${sec.name}</span>
-                        <span class="font-mono text-[10px] opacity-75">${fmtShort(sec.startTime)}</span>
-                    </button>
-                `;
-            }).join('');
-        }
-
-        // =========================================================================
-        // RENDERIZADO DE REGLA, TRACKS Y ONDAS REALES
-        // =========================================================================
-        function drawRuler() {
-            const canvas = document.getElementById('ruler-canvas');
-            const totalW = Math.max(800, Math.ceil(projectDuration * pxPerSecond));
-            canvas.width = totalW;
-            canvas.height = 40;
-            canvas.style.width = totalW + 'px';
-
-            const ctx = canvas.getContext('2d');
-            ctx.clearRect(0, 0, totalW, 40);
-
-            ctx.strokeStyle = '#2d3548';
-            ctx.fillStyle = '#94a3b8';
-            ctx.font = '10px Inter, sans-serif';
-            const step = pxPerSecond < 25 ? 4 : 2;
-            for (let s = 0; s <= projectDuration; s++) {
-                const x = s * pxPerSecond;
-                if (s % step === 0) {
-                    ctx.beginPath(); ctx.moveTo(x, 20); ctx.lineTo(x, 40); ctx.stroke();
-                    ctx.fillText(fmtShort(s), x + 4, 15);
-                } else {
-                    ctx.beginPath(); ctx.moveTo(x, 30); ctx.lineTo(x, 40); ctx.stroke();
-                }
-            }
-
-            sections.forEach(sec => {
-                const x = sec.startTime * pxPerSecond;
-                ctx.fillStyle = '#f59e0b';
-                ctx.fillRect(x, 0, 2, 40);
-            });
-        }
-
-        function drawWaveformOnCanvas(canvas, buffer, colorHex, fadeInSec, fadeOutSec, totalDur) {
-            const w = Math.max(20, Math.floor(totalDur * pxPerSecond));
-            const h = 58;
-            canvas.width = w;
-            canvas.height = h;
-            canvas.style.width = w + 'px';
-            canvas.style.height = h + 'px';
-
-            const ctx = canvas.getContext('2d');
-            ctx.clearRect(0, 0, w, h);
-
-            if (!buffer) return;
-            const data = buffer.getChannelData(0);
-            const step = Math.ceil(data.length / w);
-            const amp = h / 2 - 3;
-
-            ctx.fillStyle = colorHex;
-            for (let i = 0; i < w; i++) {
-                let min = 1.0, max = -1.0;
-                const start = i * step;
-                for (let j = 0; j < step; j++) {
-                    const v = data[start + j];
-                    if (v < min) min = v;
-                    if (v > max) max = v;
-                }
-                const barH = Math.max(1.5, (max - min) * amp);
-                ctx.fillRect(i, (h - barH) / 2, 1, barH);
-            }
-
-            if (fadeInSec > 0) {
-                const fw = Math.min(w, fadeInSec * pxPerSecond);
-                ctx.fillStyle = 'rgba(0,0,0,0.48)';
-                ctx.beginPath();
-                ctx.moveTo(0, 0); ctx.lineTo(fw, 0); ctx.lineTo(0, h);
-                ctx.closePath(); ctx.fill();
-                ctx.strokeStyle = 'rgba(255,255,255,0.65)';
-                ctx.lineWidth = 1.4;
-                ctx.beginPath(); ctx.moveTo(0, h); ctx.lineTo(fw, 0); ctx.stroke();
-            }
-            if (fadeOutSec > 0) {
-                const fw = Math.min(w, fadeOutSec * pxPerSecond);
-                ctx.fillStyle = 'rgba(0,0,0,0.48)';
-                ctx.beginPath();
-                ctx.moveTo(w, 0); ctx.lineTo(w - fw, 0); ctx.lineTo(w, h);
-                ctx.closePath(); ctx.fill();
-                ctx.strokeStyle = 'rgba(255,255,255,0.65)';
-                ctx.lineWidth = 1.4;
-                ctx.beginPath(); ctx.moveTo(w - fw, 0); ctx.lineTo(w, h); ctx.stroke();
-            }
-        }
-
-        let dragState = null;
-        function startDragSong(e, songId) {
-            if (e.target.tagName === 'INPUT' || e.target.tagName === 'BUTTON' || e.target.tagName === 'SELECT') return;
-            const song = songs.find(s => s.id === songId);
-            if (!song) return;
-            const clientX = e.touches ? e.touches[0].clientX : e.clientX;
-            dragState = { songId, startX: clientX, initialOffset: song.startOffset };
-            window.addEventListener('mousemove', onDragSong);
-            window.addEventListener('mouseup', endDragSong);
-            window.addEventListener('touchmove', onDragSong, { passive: false });
-            window.addEventListener('touchend', endDragSong);
-        }
-
-        function onDragSong(e) {
-            if (!dragState) return;
-            const clientX = e.touches ? e.touches[0].clientX : e.clientX;
-            const deltaX = clientX - dragState.startX;
-            const deltaSec = deltaX / pxPerSecond;
-            const song = songs.find(s => s.id === dragState.songId);
-            if (!song) return;
-            song.startOffset = Math.max(0, Math.round((dragState.initialOffset + deltaSec) * 10) / 10);
-
-            const blocks = document.querySelectorAll(`[data-song-clip="${song.id}"]`);
-            blocks.forEach(b => b.style.left = `${song.startOffset * pxPerSecond}px`);
-            const label = document.getElementById(`offset-label-${song.id}`);
-            if (label) label.textContent = fmtTime(song.startOffset);
-        }
-
-        function endDragSong() {
-            if (!dragState) return;
-            dragState = null;
-            window.removeEventListener('mousemove', onDragSong);
-            window.removeEventListener('mouseup', endDragSong);
-            window.removeEventListener('touchmove', onDragSong);
-            window.removeEventListener('touchend', endDragSong);
-            recalcProjectDuration();
-            drawRuler();
-            if (isPlaying) startPlayback(audioCtx.currentTime - startCtxTime);
-        }
-
-        function renderSongsRows() {
-            const container = document.getElementById('songs-rows');
-            const totalW = Math.max(800, Math.ceil(projectDuration * pxPerSecond));
-            const anySolo = isAnySolo();
-
-            container.innerHTML = songs.map(song => {
-                const clipLeft = song.startOffset * pxPerSecond;
-                const clipWidth = Math.max(40, song.duration * pxPerSecond);
-
-                const tracksHTML = song.collapsed ? '' : song.tracks.map(t => {
-                    const panLabel = t.pan === -1 ? 'L' : (t.pan === 1 ? 'R' : 'C');
-                    const panColor = t.pan === -1 ? 'text-amber-300 border-amber-500/30' : (t.pan === 1 ? 'text-emerald-300 border-emerald-500/30' : 'text-blue-300 border-blue-500/30');
-                    const dimmed = (anySolo && !t.solo) || t.muted;
-
-                    return `
-                    <div class="flex border-b border-studio-border/60 h-[68px] bg-studio-bg">
-                        <!-- Controles Izquierda -->
-                        <div class="sticky left-0 z-10 w-[250px] sm:w-[280px] shrink-0 bg-studio-panel border-r border-studio-border px-3.5 py-2 flex flex-col justify-center gap-2">
-                            <div class="flex items-center justify-between gap-2">
-                                <span class="text-xs font-semibold text-slate-200 truncate flex items-center gap-2" title="${t.name}">
-                                    <span class="w-2 h-2 rounded-full shrink-0" style="background:${t.isGuide ? '#f59e0b' : song.color.hex}"></span>
-                                    ${t.name}
-                                </span>
-                                <div class="flex items-center gap-1 shrink-0">
-                                    <button onclick="toggleMute('${song.id}','${t.id}')" class="w-6 h-6 rounded-lg text-[10px] font-bold transition ${t.muted ? 'bg-rose-600 text-white' : 'bg-studio-bg border border-studio-border text-slate-400 hover:text-white'}">M</button>
-                                    <button onclick="toggleSolo('${song.id}','${t.id}')" class="w-6 h-6 rounded-lg text-[10px] font-bold transition ${t.solo ? 'bg-amber-500 text-slate-950' : 'bg-studio-bg border border-studio-border text-slate-400 hover:text-white'}">S</button>
-                                    <button onclick="cyclePan('${song.id}','${t.id}')" title="Paneo L / C / R" class="w-6 h-6 rounded-lg text-[10px] font-bold bg-studio-bg border ${panColor}">${panLabel}</button>
-                                </div>
-                            </div>
-                            <input type="range" min="0" max="1" step="0.01" value="${t.volume}" class="daw-slider w-full"
-                                oninput="setTrackVol('${song.id}','${t.id}',this.value)">
-                        </div>
-
-                        <!-- Carril de Onda -->
-                        <div class="relative flex-1 overflow-hidden" style="min-width:${totalW}px">
-                            <div data-song-clip="${song.id}"
-                                onmousedown="startDragSong(event,'${song.id}')"
-                                ontouchstart="startDragSong(event,'${song.id}')"
-                                class="clip-draggable absolute top-1 bottom-1 rounded-lg border overflow-hidden ${song.color.border} ${dimmed ? 'opacity-35' : ''}"
-                                style="left:${clipLeft}px; width:${clipWidth}px; background:${song.color.bg};">
-                                <canvas id="wf-${t.id}" class="block h-full"></canvas>
-                            </div>
-                        </div>
-                    </div>
-                    `;
-                }).join('');
-
-                return `
-                <div class="flex flex-col">
-                    <div class="flex border-b border-studio-border bg-studio-card h-11">
-                        <div class="sticky left-0 z-10 w-[250px] sm:w-[280px] shrink-0 bg-studio-card border-r border-studio-border px-3 flex items-center justify-between gap-2">
-                            <button onclick="toggleSongCollapse('${song.id}')" class="flex items-center gap-2 text-left min-w-0">
-                                <span class="text-slate-400 text-[10px]">${song.collapsed ? '▶' : '▼'}</span>
-                                <span class="text-xs font-bold text-white truncate">${song.name}</span>
-                            </button>
-                            <button onclick="removeSong('${song.id}')" class="text-[10px] font-semibold px-2 py-1 rounded-lg bg-rose-500/10 text-rose-400 hover:bg-rose-500/20 shrink-0">Quitar</button>
-                        </div>
-                        <div class="relative flex-1 flex items-center px-3 gap-4 text-[11px] text-slate-300" style="min-width:${totalW}px">
-                            <div data-song-clip="${song.id}"
-                                onmousedown="startDragSong(event,'${song.id}')"
-                                ontouchstart="startDragSong(event,'${song.id}')"
-                                class="clip-draggable absolute top-1.5 bottom-1.5 rounded-lg border px-2.5 flex items-center gap-3 ${song.color.border} ${song.color.badge}"
-                                style="left:${clipLeft}px; width:${clipWidth}px;">
-                                <span class="font-bold text-[10px] truncate">Inicio: <span id="offset-label-${song.id}" class="font-mono">${fmtTime(song.startOffset)}</span></span>
-                                <label class="hidden sm:flex items-center gap-1 text-[10px]">
-                                    Fade In
-                                    <input type="number" step="0.5" min="0" max="15" value="${song.fadeIn}" onchange="updateSongFade('${song.id}','fadeIn',this.value)"
-                                        class="w-10 px-1 py-0.5 rounded bg-black/35 text-white font-mono text-center focus:outline-none">s
-                                </label>
-                                <label class="hidden sm:flex items-center gap-1 text-[10px]">
-                                    Fade Out
-                                    <input type="number" step="0.5" min="0" max="15" value="${song.fadeOut}" onchange="updateSongFade('${song.id}','fadeOut',this.value)"
-                                        class="w-10 px-1 py-0.5 rounded bg-black/35 text-white font-mono text-center focus:outline-none">s
-                                </label>
-                            </div>
-                        </div>
-                    </div>
-                    ${tracksHTML}
-                </div>
-                `;
-            }).join('');
-
-            songs.forEach(song => {
-                if (song.collapsed) return;
-                song.tracks.forEach(t => {
-                    const canvas = document.getElementById(`wf-${t.id}`);
-                    if (canvas) {
-                        drawWaveformOnCanvas(canvas, t.buffer, t.isGuide ? '#f59e0b' : song.color.hex, song.fadeIn, song.fadeOut, song.duration);
-                    }
-                });
-            });
-        }
-
-        function renderAll() {
-            const empty = document.getElementById('empty-overlay');
-            const table = document.getElementById('timeline-table');
-            const badge = document.getElementById('song-count-badge');
-            const indicator = document.getElementById('setlist-indicator');
-
-            if (!songs.length) {
-                empty.classList.remove('hidden');
-                table.classList.add('hidden');
-                badge.textContent = '0';
-                indicator.textContent = 'Setlist: Sin canciones';
-                renderSections();
-                return;
-            }
-
-            empty.classList.add('hidden');
-            table.classList.remove('hidden');
-            badge.textContent = songs.length;
-            indicator.textContent = `Setlist: ${songs.length} ${songs.length === 1 ? 'canción' : 'canciones'}`;
-
-            renderSections();
-            drawRuler();
-            renderSongsRows();
-            updatePlayheadUI(isPlaying ? (audioCtx.currentTime - startCtxTime) : pauseOffset);
-        }
-
-        window.addEventListener('resize', () => {
-            if (songs.length) updatePlayheadUI(isPlaying ? (audioCtx.currentTime - startCtxTime) : pauseOffset);
+      }
+    }
+
+    if (audioFiles.length) {
+      const stems = [];
+      let maxDur = 0;
+      audioFiles.forEach((f, idx) => { stems.push({ file: f, idx }); });
+      const loaded = [];
+      for (const item of stems) {
+        const ab = await item.file.arrayBuffer();
+        const buf = await ctx.decodeAudioData(ab.slice(0));
+        maxDur = Math.max(maxDur, buf.duration);
+        const cleanName = item.file.name.replace(/\.[^.]+$/, '');
+        loaded.push({
+          id: crypto.randomUUID(), name: cleanName, buffer: buf,
+          peaks: computePeaks(buf), gain: 0.85, pan: autoPan(cleanName),
+          mute: false, solo: false, color: colors[item.idx % colors.length]
         });
+      }
+      if (loaded.length) {
+        const startAt = songs.length === 0 ? 0 : Math.max(0, totalDuration() - 3);
+        songs.push({ id: crypto.randomUUID(), name: `Canción ${songs.length + 1}`, startTime: startAt, duration: maxDur, stems: loaded });
+      }
+    }
 
-        // Arrancar selectores al cargar la página
-        initSelectors();
-    </script>
+    if (!sections.length) {
+      sections = [{ name: 'Intro', time: 0 }, { name: 'Verso', time: 16 }, { name: 'Coro', time: 32 }];
+    }
+    e.target.value = '';
+    renderAll();
+  };
+
+  // Demo sintetizada de 2 canciones con crossfade
+  function makeToneBuffer(ctx, dur, freq, type = 'sine', pulse = false) {
+    const sr = ctx.sampleRate;
+    const buf = ctx.createBuffer(1, Math.floor(sr * dur), sr);
+    const data = buf.getChannelData(0);
+    for (let i = 0; i < data.length; i++) {
+      const t = i / sr;
+      let env = 0.25;
+      if (pulse) {
+        const beat = t % 0.5;
+        env = beat < 0.05 ? (1 - beat / 0.05) * 0.4 : 0;
+      } else {
+        if (t < 1.5) env *= t / 1.5;
+        if (t > dur - 1.5) env *= (dur - t) / 1.5;
+      }
+      let s = type === 'saw' ? (2 * (t * freq - Math.floor(0.5 + t * freq))) : Math.sin(2 * Math.PI * freq * t);
+      data[i] = s * env;
+    }
+    return buf;
+  }
+
+  function loadDemo() {
+    const ctx = ensureAudio();
+    stopPlayback();
+    songs = [];
+    const s1 = {
+      id: crypto.randomUUID(), name: 'Alabanza Intro (Em)', startTime: 0, duration: 16,
+      stems: [
+        { id: crypto.randomUUID(), name: 'Click', buffer: makeToneBuffer(ctx, 16, 1000, 'sine', true), gain: 0.6, pan: -1, mute: false, solo: false, color: '#ef4444' },
+        { id: crypto.randomUUID(), name: 'Pad Em', buffer: makeToneBuffer(ctx, 16, 164.81, 'sine'), gain: 0.8, pan: 1, mute: false, solo: false, color: '#3b82f6' },
+        { id: crypto.randomUUID(), name: 'Bajo E', buffer: makeToneBuffer(ctx, 16, 82.41, 'saw'), gain: 0.45, pan: 1, mute: false, solo: false, color: '#10b981' }
+      ]
+    };
+    const s2 = {
+      id: crypto.randomUUID(), name: 'Coro Final (G)', startTime: 12, duration: 16,
+      stems: [
+        { id: crypto.randomUUID(), name: 'Pad G', buffer: makeToneBuffer(ctx, 16, 196.0, 'sine'), gain: 0.8, pan: 1, mute: false, solo: false, color: '#a855f7' },
+        { id: crypto.randomUUID(), name: 'Keys G', buffer: makeToneBuffer(ctx, 16, 293.66, 'sine'), gain: 0.65, pan: 1, mute: false, solo: false, color: '#f59e0b' }
+      ]
+    };
+    [s1, s2].forEach(s => s.stems.forEach(st => st.peaks = computePeaks(st.buffer)));
+    songs.push(s1, s2);
+    sections = [
+      { name: 'Intro', time: 0 },
+      { name: 'Verso', time: 6 },
+      { name: 'Transición', time: 12 },
+      { name: 'Coro Final', time: 18 }
+    ];
+    pauseOffset = 0;
+    renderAll();
+  }
+  $('btnDemo').onclick = loadDemo;
+  $('btnDemo2').onclick = loadDemo;
+
+  // Renderizado
+  function renderAll() {
+    $('emptyState').style.display = songs.length ? 'none' : 'flex';
+    const dur = totalDuration() + 8;
+    const width = Math.max($('timelineWrap').clientWidth, Math.ceil(dur * PX_PER_SEC));
+
+    // Regla
+    const ruler = $('rulerCanvas');
+    ruler.width = width; ruler.height = 28;
+    const rctx = ruler.getContext('2d');
+    rctx.fillStyle = '#101520'; rctx.fillRect(0, 0, width, 28);
+    rctx.strokeStyle = '#334155'; rctx.fillStyle = '#94a3b8'; rctx.font = '10px monospace';
+    for (let s = 0; s <= dur; s++) {
+      const x = s * PX_PER_SEC;
+      rctx.beginPath();
+      rctx.moveTo(x, s % 5 === 0 ? 6 : 18);
+      rctx.lineTo(x, 28); rctx.stroke();
+      if (s % 5 === 0) rctx.fillText(formatTime(s).slice(0,5), x + 4, 14);
+    }
+
+    // Secciones
+    const secBar = $('sectionsBar');
+    secBar.querySelectorAll('.sec-pill').forEach(el => el.remove());
+    $('secHint').style.display = sections.length ? 'none' : 'inline';
+    const addBtn = $('btnAddSection');
+    sections.forEach((sec, idx) => {
+      const b = document.createElement('button');
+      b.className = 'pill sec-pill' + (idx === activeSectionIdx ? ' active' : '');
+      b.textContent = `${sec.name} (${formatTime(sec.time).slice(0,5)})`;
+      b.onclick = () => {
+        activeSectionIdx = idx;
+        seekTo(sec.time);
+        renderSectionsActive();
+      };
+      secBar.insertBefore(b, addBtn);
+    });
+
+    // Songs & Stems
+    const cont = $('tracksContainer');
+    cont.querySelectorAll('.song-block').forEach(el => el.remove());
+    cont.style.width = width + 'px';
+
+    songs.forEach(song => {
+      const block = document.createElement('div');
+      block.className = 'song-block';
+      block.style.left = (song.startTime * PX_PER_SEC) + 'px';
+      block.style.width = (song.duration * PX_PER_SEC) + 'px';
+
+      const hdr = document.createElement('div');
+      hdr.className = 'song-header';
+      hdr.innerHTML = `<span>🎵 ${song.name} (${formatTime(song.startTime).slice(0,5)})</span>`;
+
+      const delBtn = document.createElement('button');
+      delBtn.className = 'btn-mini'; delBtn.textContent = '✕';
+      delBtn.onclick = (e) => {
+        e.stopPropagation();
+        songs = songs.filter(x => x.id !== song.id);
+        renderAll();
+      };
+      hdr.appendChild(delBtn);
+
+      // Arrastrar canción horizontalmente
+      let startX = 0, origStart = 0;
+      hdr.onpointerdown = (e) => {
+        if (e.target === delBtn) return;
+        startX = e.clientX; origStart = song.startTime;
+        hdr.setPointerCapture(e.pointerId);
+        hdr.onpointermove = (ev) => {
+          const dx = ev.clientX - startX;
+          song.startTime = Math.max(0, origStart + dx / PX_PER_SEC);
+          block.style.left = (song.startTime * PX_PER_SEC) + 'px';
+        };
+        hdr.onpointerup = () => { hdr.onpointermove = null; hdr.onpointerup = null; renderAll(); };
+      };
+
+      block.appendChild(hdr);
+
+      song.stems.forEach(stem => {
+        const row = document.createElement('div');
+        row.className = 'stem-row';
+        const c = document.createElement('canvas');
+        c.className = 'stem-canvas';
+        const cw = Math.max(120, Math.floor(song.duration * PX_PER_SEC));
+        c.width = cw; c.height = 48;
+        const cctx = c.getContext('2d');
+        cctx.fillStyle = stem.color + '28';
+        cctx.fillRect(0, 0, cw, 48);
+        cctx.fillStyle = stem.color;
+        const peaks = stem.peaks;
+        const mid = 24;
+        for (let x = 0; x < cw; x += 2) {
+          const pi = Math.floor((x / cw) * peaks.length);
+          const h = Math.max(2, peaks[pi] * 40);
+          cctx.fillRect(x, mid - h / 2, 1.5, h);
+        }
+        const tag = document.createElement('div');
+        tag.className = 'stem-tag'; tag.textContent = stem.name;
+        row.appendChild(c); row.appendChild(tag);
+        block.appendChild(row);
+      });
+
+      cont.appendChild(block);
+    });
+
+    // Mezclador
+    const mixer = $('mixer');
+    mixer.innerHTML = '';
+    const allStems = songs.flatMap(s => s.stems);
+    allStems.forEach(stem => {
+      const st = document.createElement('div');
+      st.className = 'strip';
+      st.innerHTML = `<div class="strip-name" style="color:${stem.color}">${stem.name}</div>`;
+
+      const fader = document.createElement('input');
+      fader.type = 'range'; fader.min = 0; fader.max = 1; fader.step = 0.01;
+      fader.value = stem.gain; fader.className = 'fader';
+      fader.oninput = () => { stem.gain = parseFloat(fader.value); updateLiveGains(); };
+      st.appendChild(fader);
+
+      const btns = document.createElement('div');
+      btns.className = 'strip-btns';
+      const mBtn = document.createElement('button');
+      mBtn.textContent = 'M'; if (stem.mute) mBtn.className = 'muted';
+      mBtn.onclick = () => { stem.mute = !stem.mute; updateLiveGains(); renderAll(); };
+      const sBtn = document.createElement('button');
+      sBtn.textContent = 'S'; if (stem.solo) sBtn.className = 'soloed';
+      sBtn.onclick = () => { stem.solo = !stem.solo; updateLiveGains(); renderAll(); };
+      btns.appendChild(mBtn); btns.appendChild(sBtn);
+      st.appendChild(btns);
+
+      const panRow = document.createElement('div');
+      panRow.className = 'pan-row';
+      [['L', -1], ['C', 0], ['R', 1]].forEach(([lbl, val]) => {
+        const pb = document.createElement('button');
+        pb.textContent = lbl;
+        if (stem.pan === val) pb.className = 'pan-active';
+        pb.onclick = () => { stem.pan = val; updateLiveGains(); renderAll(); };
+        panRow.appendChild(pb);
+      });
+      st.appendChild(panRow);
+
+      mixer.appendChild(st);
+    });
+
+    updatePlayhead();
+  }
+
+  function renderSectionsActive() {
+    document.querySelectorAll('.sec-pill').forEach((el, i) => {
+      el.classList.toggle('active', i === activeSectionIdx);
+    });
+  }
+
+  // Motor de Audio
+  function anySolo() { return songs.some(s => s.stems.some(st => st.solo)); }
+
+  function updateLiveGains() {
+    const soloMode = anySolo();
+    activeSources.forEach(({ stem, gainNode, panNode }) => {
+      const audible = soloMode ? stem.solo : !stem.mute;
+      gainNode.gain.value = audible ? stem.gain : 0;
+      if (panNode) panNode.pan.value = stem.pan;
+    });
+  }
+
+  function startPlayback(offset = pauseOffset) {
+    if (!songs.length) return;
+    const ctx = ensureAudio();
+    stopSources();
+    isPlaying = true;
+    playStartCtxTime = ctx.currentTime - offset;
+    $('btnPlay').textContent = '⏸ Pausa';
+
+    const soloMode = anySolo();
+    songs.forEach(song => {
+      song.stems.forEach(stem => {
+        const songEnd = song.startTime + song.duration;
+        if (offset >= songEnd) return;
+        const src = ctx.createBufferSource();
+        src.buffer = stem.buffer;
+        const gainNode = ctx.createGain();
+        const audible = soloMode ? stem.solo : !stem.mute;
+        gainNode.gain.value = audible ? stem.gain : 0;
+        const panNode = ctx.createStereoPanner();
+        panNode.pan.value = stem.pan;
+        src.connect(gainNode); gainNode.connect(panNode); panNode.connect(ctx.destination);
+
+        if (offset < song.startTime) {
+          src.start(ctx.currentTime + (song.startTime - offset), 0);
+        } else {
+          src.start(ctx.currentTime, offset - song.startTime);
+        }
+        activeSources.push({ src, stem, gainNode, panNode });
+      });
+    });
+
+    tick();
+  }
+
+  function stopSources() {
+    activeSources.forEach(({ src }) => { try { src.stop(); } catch {} });
+    activeSources = [];
+    if (rafId) cancelAnimationFrame(rafId);
+  }
+
+  function pausePlayback() {
+    if (!isPlaying) return;
+    pauseOffset = audioCtx.currentTime - playStartCtxTime;
+    isPlaying = false;
+    stopSources();
+    $('btnPlay').textContent = '▶ Play';
+  }
+
+  function stopPlayback() {
+    isPlaying = false;
+    pauseOffset = 0;
+    stopSources();
+    $('btnPlay').textContent = '▶ Play';
+    updatePlayhead();
+  }
+
+  function seekTo(sec) {
+    const wasPlaying = isPlaying;
+    stopSources();
+    pauseOffset = Math.max(0, sec);
+    if (wasPlaying) startPlayback(pauseOffset);
+    else updatePlayhead();
+  }
+
+  function updatePlayhead() {
+    const t = isPlaying ? (audioCtx.currentTime - playStartCtxTime) : pauseOffset;
+    $('clock').textContent = formatTime(t);
+    $('playhead').style.left = (t * PX_PER_SEC) + 'px';
+  }
+
+  function tick() {
+    if (!isPlaying) return;
+    const t = audioCtx.currentTime - playStartCtxTime;
+    updatePlayhead();
+    if (t >= totalDuration()) {
+      if (isLooping) { startPlayback(0); return; }
+      else { stopPlayback(); return; }
+    }
+    rafId = requestAnimationFrame(tick);
+  }
+
+  // Eventos Controles
+  $('btnPlay').onclick = () => isPlaying ? pausePlayback() : startPlayback();
+  $('btnStop').onclick = stopPlayback;
+  $('btnLoop').onclick = () => {
+    isLooping = !isLooping;
+    $('btnLoop').classList.toggle('btn-active', isLooping);
+  };
+  $('btnZero').onclick = () => {
+    if (songs.length) { songs[0].startTime = 0; renderAll(); }
+    seekTo(0);
+  };
+  $('rulerCanvas').onclick = (e) => {
+    const rect = e.target.getBoundingClientRect();
+    const x = e.clientX - rect.left + $('timelineWrap').scrollLeft;
+    seekTo(x / PX_PER_SEC);
+  };
+  $('btnAddSection').onclick = () => {
+    const t = isPlaying ? (audioCtx.currentTime - playStartCtxTime) : pauseOffset;
+    sections.push({ name: `Sección ${sections.length + 1}`, time: t });
+    renderAll();
+  };
+
+  renderAll();
+})();
+</script>
 </body>
 </html>
