@@ -2,7 +2,7 @@
 <html lang="es" class="dark">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>WorshipFlow DAW — Playback &amp; BandLab</title>
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
@@ -19,12 +19,12 @@
                 extend: {
                     fontFamily: { sans: ['Inter', 'sans-serif'] },
                     colors: {
-                        daw: {
-                            bg: '#0e1015',
-                            panel: '#161922',
-                            card: '#1c202c',
-                            border: '#232836',
-                            hover: '#252b3b'
+                        studio: {
+                            bg: '#090b10',
+                            panel: '#12151e',
+                            card: '#181c28',
+                            border: '#242938',
+                            hover: '#222838'
                         }
                     }
                 }
@@ -34,24 +34,23 @@
     <style>
         * { box-sizing: border-box; }
         body {
-            background-color: #0e1015;
+            background-color: #090b10;
             color: #e2e8f0;
             font-family: 'Inter', sans-serif;
             -webkit-tap-highlight-color: transparent;
             overflow-x: hidden;
         }
-        /* Scrollbars oscuros elegantes */
         ::-webkit-scrollbar { width: 8px; height: 8px; }
-        ::-webkit-scrollbar-track { background: #0e1015; }
-        ::-webkit-scrollbar-thumb { background: #232836; border-radius: 9999px; }
+        ::-webkit-scrollbar-track { background: #090b10; }
+        ::-webkit-scrollbar-thumb { background: #242938; border-radius: 9999px; }
         ::-webkit-scrollbar-thumb:hover { background: #334155; }
 
-        /* Slider compacto para mezclador */
+        /* Fader táctil suave */
         input[type="range"].daw-slider {
             -webkit-appearance: none;
             appearance: none;
-            background: #232836;
-            height: 4px;
+            background: #242938;
+            height: 5px;
             border-radius: 9999px;
             outline: none;
             cursor: pointer;
@@ -59,48 +58,57 @@
         input[type="range"].daw-slider::-webkit-slider-thumb {
             -webkit-appearance: none;
             appearance: none;
-            width: 12px;
-            height: 12px;
+            width: 16px;
+            height: 16px;
             border-radius: 50%;
             background: #f8fafc;
             border: 2px solid #3b82f6;
-            box-shadow: 0 1px 4px rgba(0,0,0,0.6);
+            box-shadow: 0 2px 6px rgba(0,0,0,0.6);
             cursor: pointer;
         }
         input[type="range"].daw-slider.master::-webkit-slider-thumb {
             border-color: #10b981;
-            width: 14px;
-            height: 14px;
         }
-        /* Cursor de arrastre en clips */
+
+        /* Dropdowns limpios sin apariencia nativa tosca */
+        select.studio-select {
+            -webkit-appearance: none;
+            appearance: none;
+            background-image: url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3e%3cpolyline points='6 9 12 15 18 9'%3e%3c/polyline%3e%3c/svg%3e");
+            background-repeat: no-repeat;
+            background-position: right 0.45rem center;
+            background-size: 0.85em 0.85em;
+            padding-right: 1.55rem;
+        }
+
         .clip-draggable { cursor: grab; touch-action: none; }
         .clip-draggable:active { cursor: grabbing; }
     </style>
 </head>
 <body class="h-screen flex flex-col select-none">
 
-    <!-- Contenedor de Toasts (Notificaciones sin alert) -->
+    <!-- Notificaciones Toast -->
     <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 pointer-events-none max-w-sm w-full px-4 sm:px-0"></div>
 
     <!-- Modal para añadir sección -->
     <div id="section-modal" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
-        <div class="bg-daw-panel border border-daw-border rounded-2xl w-full max-w-sm p-5 shadow-2xl space-y-4">
+        <div class="bg-studio-panel border border-studio-border rounded-2xl w-full max-w-sm p-5 shadow-2xl space-y-4">
             <h3 class="text-base font-bold text-white">Añadir Sección en el Timeline</h3>
             <div class="space-y-3">
                 <div>
                     <label class="block text-xs text-slate-400 mb-1">Nombre de la sección</label>
                     <input id="sec-name-input" type="text" placeholder="Ej: Coro, Puente, Instrumental..."
-                        class="w-full px-3 py-2 rounded-xl bg-daw-bg border border-daw-border text-sm text-white focus:outline-none focus:border-blue-500">
+                        class="w-full px-3 py-2.5 rounded-xl bg-studio-bg border border-studio-border text-sm text-white focus:outline-none focus:border-blue-500">
                 </div>
                 <div class="grid grid-cols-2 gap-3">
                     <div>
                         <label class="block text-xs text-slate-400 mb-1">Inicio (seg)</label>
                         <input id="sec-start-input" type="number" step="0.5" min="0"
-                            class="w-full px-3 py-2 rounded-xl bg-daw-bg border border-daw-border text-sm text-white font-mono focus:outline-none focus:border-blue-500">
+                            class="w-full px-3 py-2.5 rounded-xl bg-studio-bg border border-studio-border text-sm text-white font-mono focus:outline-none focus:border-blue-500">
                     </div>
                     <div>
                         <label class="block text-xs text-slate-400 mb-1">Color</label>
-                        <select id="sec-color-input" class="w-full px-3 py-2 rounded-xl bg-daw-bg border border-daw-border text-sm text-white focus:outline-none focus:border-blue-500">
+                        <select id="sec-color-input" class="studio-select w-full px-3 py-2.5 rounded-xl bg-studio-bg border border-studio-border text-sm text-white focus:outline-none focus:border-blue-500">
                             <option value="blue">Azul (Intro / Verso)</option>
                             <option value="emerald">Verde (Transición)</option>
                             <option value="amber">Ámbar (Coro)</option>
@@ -111,185 +119,199 @@
                 </div>
             </div>
             <div class="flex items-center justify-end gap-2 pt-2">
-                <button onclick="closeSectionModal()" class="px-4 py-2 rounded-xl text-xs font-medium text-slate-300 hover:bg-daw-hover transition">Cancelar</button>
+                <button onclick="closeSectionModal()" class="px-4 py-2 rounded-xl text-xs font-medium text-slate-300 hover:bg-studio-hover transition">Cancelar</button>
                 <button onclick="confirmAddSection()" class="px-4 py-2 rounded-xl text-xs font-semibold bg-blue-600 hover:bg-blue-500 text-white transition">Guardar Sección</button>
             </div>
         </div>
     </div>
 
-    <!-- 1. TOP TRANSPORT & HEADER BAR -->
-    <header class="shrink-0 bg-daw-panel border-b border-daw-border px-3 sm:px-4 py-2.5 flex flex-wrap items-center justify-between gap-3">
-        <!-- Izquierda: Logo & Setlist -->
-        <div class="flex items-center gap-3">
-            <div class="flex items-center gap-2.5">
-                <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-blue-500 to-purple-600 flex items-center justify-center shadow-lg shadow-blue-500/20">
-                    <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 19V6l12-3v13M9 19c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zm12-3c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2z"/>
-                    </svg>
-                </div>
-                <div class="leading-tight">
-                    <h1 class="text-sm font-bold text-white tracking-tight">WorshipFlow <span class="text-blue-400 font-semibold">DAW</span></h1>
-                    <p id="setlist-indicator" class="text-[10px] text-slate-400">Setlist: Sin canciones</p>
-                </div>
+    <!-- 1. BARRA SUPERIOR DE TRANSPORTE (Limpia, espaciosa y táctil) -->
+    <header class="shrink-0 bg-studio-panel border-b border-studio-border px-3 sm:px-5 py-2.5 flex flex-wrap items-center justify-between gap-2.5">
+        <!-- Logo -->
+        <div class="flex items-center gap-2.5">
+            <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center shadow-lg shadow-blue-500/20">
+                <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 19V6l12-3v13M9 19c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zm12-3c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2z"/>
+                </svg>
+            </div>
+            <div class="leading-tight hidden sm:block">
+                <h1 class="text-sm font-bold text-white tracking-tight">WorshipFlow <span class="text-blue-400">DAW</span></h1>
+                <p id="setlist-indicator" class="text-[11px] text-slate-400">Setlist: Sin canciones</p>
             </div>
         </div>
 
-        <!-- Centro: Controles de Transporte, Tiempo, BPM y Tono -->
-        <div class="flex items-center gap-2 sm:gap-3 flex-wrap">
+        <!-- Centro: Transporte + Tiempo + BPM & Tono Dropdowns -->
+        <div class="flex items-center gap-2 flex-wrap">
             <!-- Stop / Play / Loop -->
-            <div class="flex items-center gap-1 bg-daw-bg p-1 rounded-xl border border-daw-border">
-                <button onclick="stopPlayback()" title="Detener y volver al inicio"
-                    class="w-9 h-8 rounded-lg hover:bg-daw-hover text-slate-300 flex items-center justify-center transition active:scale-95">
-                    <svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="1.5"/></svg>
+            <div class="flex items-center gap-1 bg-studio-bg p-1 rounded-xl border border-studio-border">
+                <button onclick="stopPlayback()" title="Detener"
+                    class="w-10 h-9 rounded-lg hover:bg-studio-hover text-slate-300 flex items-center justify-center transition active:scale-95">
+                    <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="1.5"/></svg>
                 </button>
                 <button id="btn-play" onclick="togglePlayPause()" title="Reproducir / Pausar"
-                    class="w-10 h-8 rounded-lg bg-blue-600 hover:bg-blue-500 text-white flex items-center justify-center shadow transition active:scale-95">
+                    class="w-12 h-9 rounded-lg bg-blue-600 hover:bg-blue-500 text-white flex items-center justify-center shadow transition active:scale-95">
                     <svg id="icon-play" class="w-4 h-4 ml-0.5" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
                     <svg id="icon-pause" class="w-4 h-4 hidden" fill="currentColor" viewBox="0 0 24 24"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>
                 </button>
-                <button id="btn-loop" onclick="toggleLoopSection()" title="Repetir sección activa (Loop)"
-                    class="px-2.5 h-8 rounded-lg hover:bg-daw-hover text-slate-400 text-xs font-semibold flex items-center gap-1 transition active:scale-95">
+                <button id="btn-loop" onclick="toggleLoopSection()" title="Repetir sección activa"
+                    class="px-3 h-9 rounded-lg hover:bg-studio-hover text-slate-400 text-xs font-semibold flex items-center gap-1.5 transition active:scale-95">
                     <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
                     </svg>
-                    <span class="hidden sm:inline">Loop</span>
+                    <span class="hidden md:inline">Loop</span>
                 </button>
             </div>
 
-            <!-- Pantalla de Tiempo -->
-            <div class="bg-daw-bg border border-daw-border rounded-xl px-3 py-1.5 font-mono text-sm text-emerald-400 font-semibold min-w-[96px] text-center tracking-wider" id="time-display">
+            <!-- Reloj -->
+            <div id="time-display" class="bg-studio-bg border border-studio-border rounded-xl px-3.5 py-2 font-mono text-sm text-emerald-400 font-semibold min-w-[96px] text-center tracking-wider">
                 00:00.0
             </div>
 
-            <!-- BPM & Key Editables -->
-            <div class="hidden md:flex items-center gap-1.5 bg-daw-bg border border-daw-border rounded-xl px-2.5 py-1 text-xs">
-                <span class="text-slate-500">BPM</span>
-                <input id="bpm-input" type="number" value="120" min="40" max="240"
-                    class="w-11 bg-transparent text-white font-mono font-semibold text-center focus:outline-none">
-                <span class="text-slate-600">|</span>
-                <span class="text-slate-500">Tono</span>
-                <input id="key-input" type="text" value="Em / G"
-                    class="w-14 bg-transparent text-amber-300 font-semibold text-center focus:outline-none">
+            <!-- Selector de BPM (Click) con botones - y + -->
+            <div class="flex items-center gap-1 bg-studio-bg border border-studio-border rounded-xl px-2 py-1">
+                <span class="text-[10px] font-bold uppercase tracking-wider text-slate-500 pl-1">BPM</span>
+                <button onclick="stepBpm(-1)" title="Bajar 1 BPM"
+                    class="w-7 h-7 rounded-lg bg-studio-panel hover:bg-studio-hover border border-studio-border text-slate-200 text-sm font-bold flex items-center justify-center transition active:scale-95">−</button>
+                <select id="bpm-select" onchange="onBpmChange(this.value)"
+                    class="studio-select bg-studio-panel text-white font-mono text-xs font-bold rounded-lg px-2.5 py-1.5 border border-studio-border focus:outline-none focus:border-blue-500 cursor-pointer">
+                </select>
+                <button onclick="stepBpm(1)" title="Subir 1 BPM"
+                    class="w-7 h-7 rounded-lg bg-studio-panel hover:bg-studio-hover border border-studio-border text-slate-200 text-sm font-bold flex items-center justify-center transition active:scale-95">+</button>
+            </div>
+
+            <!-- Selector de Tono (Key) -->
+            <div class="flex items-center gap-1.5 bg-studio-bg border border-studio-border rounded-xl px-2.5 py-1">
+                <span class="text-[10px] font-bold uppercase tracking-wider text-slate-500">Tono</span>
+                <select id="key-select" onchange="onKeyChange(this.value)"
+                    class="studio-select bg-studio-panel text-amber-300 text-xs font-bold rounded-lg px-2.5 py-1.5 border border-studio-border focus:outline-none focus:border-amber-500 cursor-pointer">
+                </select>
             </div>
         </div>
 
         <!-- Derecha: Acciones y Master -->
         <div class="flex items-center gap-2 flex-wrap">
+            <button onclick="testAudioBeep()" title="Probar que el audio del iPad funciona"
+                class="px-3 py-2 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/35 text-amber-300 text-xs font-semibold flex items-center gap-1.5 transition active:scale-95">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"/>
+                </svg>
+                <span>Test Audio</span>
+            </button>
+
             <button onclick="document.getElementById('file-input').click()"
-                class="px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold flex items-center gap-1.5 transition active:scale-95 shadow shadow-blue-600/20">
-                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
-                <span>Importar Canción (.zip / stems)</span>
+                class="px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold flex items-center gap-1.5 transition active:scale-95 shadow shadow-blue-600/20">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
+                <span>Importar (.zip / stems)</span>
             </button>
             <input id="file-input" type="file" multiple accept=".zip,audio/*,.mp3,.wav,.m4a,.ogg" class="hidden" onchange="handleImportFiles(this.files)">
 
             <button onclick="loadDemoProject()"
-                class="px-3 py-1.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/30 text-emerald-300 text-xs font-semibold transition active:scale-95">
+                class="px-3 py-2 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/35 text-emerald-300 text-xs font-semibold transition active:scale-95">
                 Cargar Demo (2 Canciones)
             </button>
 
-            <button id="btn-live-lr" onclick="toggleLiveMode()" title="Panea Click/Guía a Izquierda (L) y Música a Derecha (R)"
-                class="px-2.5 py-1.5 rounded-xl bg-daw-bg hover:bg-daw-hover border border-daw-border text-slate-300 text-xs font-medium flex items-center gap-1.5 transition active:scale-95">
+            <button id="btn-live-lr" onclick="toggleLiveMode()" title="Click/Guía a Izquierda (L), Música a Derecha (R)"
+                class="px-2.5 py-2 rounded-xl bg-studio-bg hover:bg-studio-hover border border-studio-border text-slate-300 text-xs font-semibold flex items-center gap-1.5 transition active:scale-95">
                 <span id="live-dot" class="w-2 h-2 rounded-full bg-slate-500"></span>
                 <span>L/R</span>
             </button>
 
-            <div class="flex items-center gap-2 bg-daw-bg border border-daw-border rounded-xl px-2.5 py-1.5">
-                <span class="text-[10px] font-semibold text-emerald-400">M</span>
+            <div class="hidden xl:flex items-center gap-2 bg-studio-bg border border-studio-border rounded-xl px-2.5 py-2">
+                <span class="text-[10px] font-bold text-emerald-400">M</span>
                 <input id="master-vol" type="range" min="0" max="1" step="0.01" value="0.9"
-                    class="daw-slider master w-16 sm:w-20" oninput="setMasterVolume(this.value)">
+                    class="daw-slider master w-20" oninput="setMasterVolume(this.value)">
             </div>
         </div>
     </header>
 
-    <!-- 2. BARRA DE SECCIONES (Estilo Playback) -->
-    <section class="shrink-0 bg-daw-panel/80 border-b border-daw-border px-3 sm:px-4 py-2 flex items-center gap-2 overflow-x-auto">
-        <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400 shrink-0 mr-1">Secciones:</span>
-        <div id="section-pads" class="flex items-center gap-1.5 flex-1">
-            <span class="text-xs text-slate-500 italic">Carga una demo o añade secciones para saltar en vivo.</span>
+    <!-- 2. BARRA DE SECCIONES (Estilo Playback: pills grandes y táctiles) -->
+    <section class="shrink-0 bg-studio-panel/80 border-b border-studio-border px-3 sm:px-5 py-2.5 flex items-center gap-2 overflow-x-auto">
+        <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400 shrink-0 mr-1">Secciones</span>
+        <div id="section-pads" class="flex items-center gap-2 flex-1">
+            <span class="text-xs text-slate-500 italic">Carga la demo o añade secciones para saltar en vivo.</span>
         </div>
         <button onclick="openSectionModal()"
-            class="shrink-0 px-2.5 py-1 rounded-lg bg-daw-card hover:bg-daw-hover border border-daw-border text-xs font-medium text-blue-400 transition active:scale-95">
+            class="shrink-0 px-3 py-1.5 rounded-full bg-studio-card hover:bg-studio-hover border border-studio-border text-xs font-semibold text-blue-400 transition active:scale-95">
             + Sección
         </button>
     </section>
 
-    <!-- 3. ÁREA PRINCIPAL: PANEL DE MEZCLA (IZQ) + TIMELINE DE ARREGLOS (DER) -->
+    <!-- 3. ÁREA PRINCIPAL: MEZCLADOR (IZQ) + TIMELINE CON ONDAS (DER) -->
     <main class="flex-1 flex flex-col overflow-hidden relative">
 
-        <!-- Barra de herramientas del Timeline (Zoom y Tips) -->
-        <div class="shrink-0 bg-daw-bg border-b border-daw-border px-3 sm:px-4 py-1.5 flex items-center justify-between gap-3 text-[11px] text-slate-400">
+        <!-- Sub-barra de ayuda y zoom -->
+        <div class="shrink-0 bg-studio-bg border-b border-studio-border px-3 sm:px-5 py-1.5 flex items-center justify-between gap-3 text-[11px] text-slate-400">
             <div class="flex items-center gap-2 truncate">
                 <span class="inline-block w-2 h-2 rounded-full bg-blue-500 shrink-0"></span>
-                <span class="truncate">Arrastra el bloque de una canción en el timeline para moverla y solaparla (Crossfade). Haz clic en la regla para saltar.</span>
+                <span class="truncate">Arrastra una canción horizontalmente para solaparla con otra (Crossfade). Toca la regla para saltar.</span>
             </div>
             <div class="flex items-center gap-2 shrink-0">
-                <span>Zoom:</span>
-                <button onclick="changeZoom(-10)" class="w-6 h-6 rounded bg-daw-panel border border-daw-border hover:bg-daw-hover text-white flex items-center justify-center">−</button>
-                <span id="zoom-label" class="font-mono w-11 text-center text-slate-300">40px/s</span>
-                <button onclick="changeZoom(10)" class="w-6 h-6 rounded bg-daw-panel border border-daw-border hover:bg-daw-hover text-white flex items-center justify-center">+</button>
+                <span class="hidden sm:inline">Zoom</span>
+                <button onclick="changeZoom(-10)" class="w-7 h-7 rounded-lg bg-studio-panel border border-studio-border hover:bg-studio-hover text-white flex items-center justify-center font-bold">−</button>
+                <span id="zoom-label" class="font-mono w-12 text-center text-slate-300">40px/s</span>
+                <button onclick="changeZoom(10)" class="w-7 h-7 rounded-lg bg-studio-panel border border-studio-border hover:bg-studio-hover text-white flex items-center justify-center font-bold">+</button>
             </div>
         </div>
 
-        <!-- Contenedor Scrolleable (Vertical) de Tracks + Timeline -->
+        <!-- Workspace Scrolleable -->
         <div id="workspace" class="flex-1 overflow-auto relative">
 
-            <!-- Estado Vacío -->
+            <!-- Pantalla Vacía -->
             <div id="empty-overlay" class="absolute inset-0 flex items-center justify-center p-6 z-20">
-                <div class="max-w-md w-full bg-daw-panel border border-daw-border rounded-2xl p-8 text-center space-y-4 shadow-2xl">
-                    <div class="w-14 h-14 mx-auto rounded-2xl bg-blue-500/10 border border-blue-500/20 flex items-center justify-center text-blue-400">
-                        <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                <div class="max-w-md w-full bg-studio-panel border border-studio-border rounded-3xl p-8 text-center space-y-5 shadow-2xl">
+                    <div class="w-16 h-16 mx-auto rounded-2xl bg-blue-500/10 border border-blue-500/20 flex items-center justify-center text-blue-400">
+                        <svg class="w-8 h-8" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M9 19V6l12-3v13M9 19c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zm12-3c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2z"/>
                         </svg>
                     </div>
-                    <h2 class="text-lg font-bold text-white">Tu estudio en vivo está listo</h2>
-                    <p class="text-xs sm:text-sm text-slate-400 leading-relaxed">
-                        Importa tus multitracks en <strong class="text-slate-200">.zip</strong> o carga la <strong class="text-emerald-400">Demo de 2 Canciones</strong> para ver las ondas reales, las secciones y una transición solapada en acción.
-                    </p>
-                    <div class="flex flex-col sm:flex-row gap-2.5 pt-2">
+                    <div class="space-y-2">
+                        <h2 class="text-xl font-bold text-white">Tu estudio en vivo está listo</h2>
+                        <p class="text-xs sm:text-sm text-slate-400 leading-relaxed">
+                            Importa tus multitracks en <strong class="text-slate-200">.zip</strong> o pulsa <strong class="text-emerald-400">Cargar Demo</strong> para probar 2 canciones solapadas con ondas reales y secciones.
+                        </p>
+                    </div>
+                    <div class="flex flex-col sm:flex-row gap-2.5 pt-1">
                         <button onclick="loadDemoProject()"
-                            class="flex-1 py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm font-semibold transition active:scale-95">
+                            class="flex-1 py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-semibold transition active:scale-95">
                             Cargar Demo (2 Canciones)
                         </button>
                         <button onclick="document.getElementById('file-input').click()"
-                            class="flex-1 py-2.5 px-4 rounded-xl bg-daw-card hover:bg-daw-hover border border-daw-border text-slate-200 text-xs sm:text-sm font-semibold transition active:scale-95">
+                            class="flex-1 py-3 px-4 rounded-xl bg-studio-card hover:bg-studio-hover border border-studio-border text-slate-200 text-sm font-semibold transition active:scale-95">
                             Importar .ZIP
                         </button>
                     </div>
                 </div>
             </div>
 
-            <!-- Tabla unificada: Izquierda (Mixer fijo 260px) | Derecha (Timeline con ondas) -->
+            <!-- Tabla Unificada: Izquierda (Mixer fijo) | Derecha (Timeline con ondas) -->
             <div id="timeline-table" class="hidden min-w-full flex flex-col relative">
-                <!-- Fila de la Regla de Tiempo -->
-                <div class="sticky top-0 z-30 flex bg-daw-panel border-b border-daw-border h-9">
-                    <!-- Esquina izquierda fija -->
-                    <div class="sticky left-0 z-40 w-[250px] sm:w-[270px] shrink-0 bg-daw-panel border-r border-daw-border px-3 flex items-center justify-between text-[11px] font-semibold text-slate-400">
-                        <span>CANALES / MEZCLADOR</span>
-                        <span id="song-count-badge" class="px-1.5 py-0.5 rounded bg-daw-bg text-blue-400 font-mono text-[10px]">0</span>
+                <!-- Regla de tiempo sticky -->
+                <div class="sticky top-0 z-30 flex bg-studio-panel border-b border-studio-border h-10">
+                    <div class="sticky left-0 z-40 w-[250px] sm:w-[280px] shrink-0 bg-studio-panel border-r border-studio-border px-3.5 flex items-center justify-between text-[11px] font-bold tracking-wider text-slate-400">
+                        <span>MEZCLADOR</span>
+                        <span id="song-count-badge" class="px-2 py-0.5 rounded-full bg-studio-bg text-blue-400 font-mono text-[10px]">0</span>
                     </div>
-                    <!-- Regla de tiempo clickable -->
-                    <div id="ruler-container" class="relative flex-1 cursor-pointer bg-daw-panel" onclick="handleRulerClick(event)">
+                    <div id="ruler-container" class="relative flex-1 cursor-pointer bg-studio-panel" onclick="handleRulerClick(event)">
                         <canvas id="ruler-canvas" class="block h-full"></canvas>
-                        <!-- Playhead triangular superior -->
-                        <div id="playhead-handle" class="absolute top-0 w-3 h-3 -ml-1.5 bg-rose-500 pointer-events-none" style="clip-path: polygon(0 0, 100% 0, 50% 100%); left: 0px;"></div>
+                        <div id="playhead-handle" class="absolute top-0 w-3.5 h-3.5 -ml-[7px] bg-rose-500 pointer-events-none" style="clip-path: polygon(0 0, 100% 0, 50% 100%); left: 0px;"></div>
                     </div>
                 </div>
 
-                <!-- Contenedor de canciones y tracks -->
+                <!-- Filas de canciones y tracks -->
                 <div id="songs-rows" class="relative flex flex-col"></div>
 
-                <!-- Línea vertical del Playhead sobre todo el timeline -->
-                <div id="playhead-line" class="absolute top-9 bottom-0 w-[2px] bg-rose-500/90 pointer-events-none z-20" style="left: 270px;"></div>
+                <!-- Línea vertical del Playhead -->
+                <div id="playhead-line" class="absolute top-10 bottom-0 w-[2px] bg-rose-500/90 pointer-events-none z-20" style="left: 280px;"></div>
             </div>
         </div>
     </main>
 
-    <!-- Loading Overlay para ZIP -->
+    <!-- Loading Overlay -->
     <div id="loading-overlay" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
-        <div class="bg-daw-panel border border-daw-border rounded-2xl p-6 max-w-xs w-full text-center space-y-3 shadow-2xl">
+        <div class="bg-studio-panel border border-studio-border rounded-2xl p-6 max-w-xs w-full text-center space-y-3 shadow-2xl">
             <div class="w-8 h-8 border-2 border-blue-500 border-t-transparent rounded-full animate-spin mx-auto"></div>
             <p id="loading-msg" class="text-sm font-medium text-white">Procesando multitracks...</p>
-            <div class="w-full h-1.5 bg-daw-bg rounded-full overflow-hidden">
+            <div class="w-full h-1.5 bg-studio-bg rounded-full overflow-hidden">
                 <div id="loading-fill" class="h-full bg-blue-500 w-0 transition-all duration-200"></div>
             </div>
         </div>
@@ -303,25 +325,31 @@
         let masterGain = null;
         let masterVolume = 0.9;
 
-        // Lista de canciones en el arreglo
-        // Cada canción: { id, name, color, startOffset, fadeIn, fadeOut, collapsed, duration, tracks: [...] }
-        // Cada track: { id, name, buffer, volume, pan, muted, solo, isGuide, sourceNode, gainNode, panNode, songGainNode }
+        let currentBpm = 120;
+        let currentKey = 'Em';
+        const BPM_PRESETS = [
+            60, 62, 64, 66, 68, 70, 72, 74, 76, 78, 80,
+            84, 88, 92, 96, 100, 104, 108, 112, 116, 120,
+            124, 128, 132, 136, 140, 144, 150, 160, 170, 180
+        ];
+        const KEY_PRESETS = [
+            'C', 'C#/Db', 'D', 'Eb', 'E', 'F', 'F#/Gb', 'G', 'Ab', 'A', 'Bb', 'B',
+            'Am', 'Bbm', 'Bm', 'Cm', 'C#m', 'Dm', 'Ebm', 'Em', 'Fm', 'F#m', 'Gm', 'G#m'
+        ];
+
         let songs = [];
-        let sections = []; // { id, name, startTime, color }
+        let sections = [];
         let activeSectionId = null;
         let loopSection = false;
         let liveMode = false;
 
-        // Transporte
         let isPlaying = false;
         let startCtxTime = 0;
         let pauseOffset = 0;
-        let projectDuration = 32; // segundos mínimos visibles
-        let pxPerSecond = 40;     // zoom horizontal
+        let projectDuration = 32;
+        let pxPerSecond = 40;
         let rafId = null;
 
-        // Constantes
-        const SIDEBAR_WIDTH_DESKTOP = 270;
         const GUIDE_WORDS = ['click', 'clic', 'guide', 'guia', 'guía', 'cues', 'metronomo', 'metrónomo'];
         const AUDIO_EXTS = ['.mp3', '.wav', '.m4a', '.ogg', '.aac', '.flac'];
         const SONG_COLORS = [
@@ -338,8 +366,51 @@
             rose:    'bg-rose-500/15 border-rose-500/40 text-rose-300 hover:bg-rose-500/25'
         };
 
+        // Inicializar dropdowns de BPM y Tono
+        function initSelectors() {
+            const bpmSel = document.getElementById('bpm-select');
+            bpmSel.innerHTML = BPM_PRESETS.map(b => `<option value="${b}">${b}</option>`).join('');
+            bpmSel.value = String(currentBpm);
+
+            const keySel = document.getElementById('key-select');
+            keySel.innerHTML = KEY_PRESETS.map(k => `<option value="${k}">${k}</option>`).join('');
+            keySel.value = currentKey;
+        }
+
+        function setBpmValue(val) {
+            const num = Math.max(40, Math.min(240, parseInt(val, 10) || 120));
+            currentBpm = num;
+            const sel = document.getElementById('bpm-select');
+            // Si no existe en la lista (por ajuste fino con -/+), añadir opción temporal
+            let opt = Array.from(sel.options).find(o => Number(o.value) === num);
+            if (!opt) {
+                opt = document.createElement('option');
+                opt.value = String(num);
+                opt.textContent = String(num);
+                sel.appendChild(opt);
+                const sorted = Array.from(sel.options).sort((a, b) => Number(a.value) - Number(b.value));
+                sel.innerHTML = '';
+                sorted.forEach(o => sel.appendChild(o));
+            }
+            sel.value = String(num);
+        }
+
+        function onBpmChange(val) {
+            setBpmValue(val);
+            showToast(`Click ajustado a ${currentBpm} BPM`, 'info');
+        }
+
+        function stepBpm(delta) {
+            setBpmValue(currentBpm + delta);
+        }
+
+        function onKeyChange(val) {
+            currentKey = val;
+            showToast(`Tono seleccionado: ${currentKey}`, 'info');
+        }
+
         function getSidebarWidth() {
-            return window.innerWidth < 640 ? 250 : 270;
+            return window.innerWidth < 640 ? 250 : 280;
         }
 
         function ensureAudio() {
@@ -350,7 +421,26 @@
                 masterGain.gain.value = masterVolume;
                 masterGain.connect(audioCtx.destination);
             }
-            if (audioCtx.state === 'suspended') audioCtx.resume();
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume().catch(() => {});
+            }
+        }
+
+        // Botón rápido para probar desbloqueo de audio en iPad
+        function testAudioBeep() {
+            ensureAudio();
+            const osc = audioCtx.createOscillator();
+            const g = audioCtx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(880, audioCtx.currentTime);
+            g.gain.setValueAtTime(0.001, audioCtx.currentTime);
+            g.gain.exponentialRampToValueAtTime(0.25, audioCtx.currentTime + 0.02);
+            g.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 0.25);
+            osc.connect(g);
+            g.connect(masterGain);
+            osc.start();
+            osc.stop(audioCtx.currentTime + 0.28);
+            showToast('Beep enviado. Si no escuchas nada, revisa el volumen o modo silencio.', 'info');
         }
 
         function showToast(msg, type = 'info') {
@@ -362,7 +452,7 @@
                 warning: 'border-amber-500/40 text-amber-200',
                 error: 'border-rose-500/40 text-rose-200'
             }[type] || 'border-slate-600 text-slate-200';
-            el.className = `pointer-events-auto bg-daw-panel border ${style} rounded-xl px-4 py-2.5 text-xs font-medium shadow-2xl transition-all duration-300 opacity-0 translate-y-2`;
+            el.className = `pointer-events-auto bg-studio-panel border ${style} rounded-xl px-4 py-2.5 text-xs font-medium shadow-2xl transition-all duration-300 opacity-0 translate-y-2`;
             el.textContent = msg;
             c.appendChild(el);
             requestAnimationFrame(() => el.classList.remove('opacity-0', 'translate-y-2'));
@@ -419,7 +509,6 @@
             fill.style.width = '5%';
 
             try {
-                // Calcular posición por defecto si ya hay canciones (al final - 2s para facilitar transición)
                 let defaultStart = 0;
                 if (songs.length > 0) {
                     const lastEnd = Math.max(...songs.map(s => s.startOffset + s.duration));
@@ -487,7 +576,6 @@
                     }
                 }
 
-                // Agrupar audios sueltos en una sola canción
                 if (looseAudios.length > 0) {
                     const newTracks = [];
                     let songDur = 0;
@@ -609,6 +697,9 @@
 
             const dur = 16;
             const bpm = 120;
+            setBpmValue(bpm);
+            document.getElementById('key-select').value = 'Em';
+            currentKey = 'Em';
 
             songs = [
                 {
@@ -631,7 +722,7 @@
                     id: 'demo_s2',
                     name: 'Coro Final (G)',
                     color: SONG_COLORS[1],
-                    startOffset: 12, // Se solapa 4s con Canción 1
+                    startOffset: 12,
                     fadeIn: 4,
                     fadeOut: 2,
                     collapsed: false,
@@ -660,7 +751,7 @@
         }
 
         // =========================================================================
-        // MOTOR DE AUDIO SINCRONIZADO (Multi-canción + Fades reales)
+        // MOTOR DE AUDIO SINCRONIZADO
         // =========================================================================
         function isAnySolo() {
             return songs.some(s => s.tracks.some(t => t.solo));
@@ -696,19 +787,16 @@
             songs.forEach(song => {
                 const songStart = song.startOffset;
                 const songEnd = songStart + song.duration;
-                if (offset >= songEnd) return; // Ya pasó
+                if (offset >= songEnd) return;
 
-                // Nodo de envolvente Fade In / Fade Out por canción
                 const songGain = audioCtx.createGain();
                 songGain.connect(masterGain);
 
-                // Determinar cuándo empieza y en qué segundo interno del buffer
                 const delay = Math.max(0, songStart - offset);
                 const bufferOffset = Math.max(0, offset - songStart);
                 const whenToStart = now + delay;
                 const playRemaining = song.duration - bufferOffset;
 
-                // Programar envolvente de Fade In y Fade Out
                 const fIn = Math.min(song.fadeIn, song.duration * 0.5);
                 const fOut = Math.min(song.fadeOut, song.duration * 0.5);
 
@@ -806,7 +894,6 @@
                 if (!isPlaying) return;
                 const cur = audioCtx.currentTime - startCtxTime;
 
-                // Loop de sección si está activo
                 if (loopSection) {
                     const bounds = getActiveSectionBounds();
                     if (bounds && cur >= bounds.end) {
@@ -1001,7 +1088,7 @@
                 const cls = SECTION_STYLES[sec.color] || SECTION_STYLES.blue;
                 return `
                     <button onclick="jumpToSection('${sec.id}')"
-                        class="shrink-0 px-3 py-1.5 rounded-lg border text-xs font-semibold flex items-center gap-1.5 transition active:scale-95 ${cls} ${isAct ? 'ring-2 ring-white/40' : ''}">
+                        class="shrink-0 px-4 py-2 rounded-full border text-xs font-semibold flex items-center gap-2 transition active:scale-95 ${cls} ${isAct ? 'ring-2 ring-white/50 shadow-lg' : ''}">
                         <span>${sec.name}</span>
                         <span class="font-mono text-[10px] opacity-75">${fmtShort(sec.startTime)}</span>
                     </button>
@@ -1010,44 +1097,42 @@
         }
 
         // =========================================================================
-        // RENDERIZADO DE REGLA, TRACKS Y ONDAS REALES (<canvas>)
+        // RENDERIZADO DE REGLA, TRACKS Y ONDAS REALES
         // =========================================================================
         function drawRuler() {
             const canvas = document.getElementById('ruler-canvas');
             const totalW = Math.max(800, Math.ceil(projectDuration * pxPerSecond));
             canvas.width = totalW;
-            canvas.height = 36;
+            canvas.height = 40;
             canvas.style.width = totalW + 'px';
 
             const ctx = canvas.getContext('2d');
-            ctx.clearRect(0, 0, totalW, 36);
+            ctx.clearRect(0, 0, totalW, 40);
 
-            // Marcas de segundos
             ctx.strokeStyle = '#2d3548';
-            ctx.fillStyle = '#64748b';
+            ctx.fillStyle = '#94a3b8';
             ctx.font = '10px Inter, sans-serif';
             const step = pxPerSecond < 25 ? 4 : 2;
             for (let s = 0; s <= projectDuration; s++) {
                 const x = s * pxPerSecond;
                 if (s % step === 0) {
-                    ctx.beginPath(); ctx.moveTo(x, 18); ctx.lineTo(x, 36); ctx.stroke();
-                    ctx.fillText(fmtShort(s), x + 4, 14);
+                    ctx.beginPath(); ctx.moveTo(x, 20); ctx.lineTo(x, 40); ctx.stroke();
+                    ctx.fillText(fmtShort(s), x + 4, 15);
                 } else {
-                    ctx.beginPath(); ctx.moveTo(x, 28); ctx.lineTo(x, 36); ctx.stroke();
+                    ctx.beginPath(); ctx.moveTo(x, 30); ctx.lineTo(x, 40); ctx.stroke();
                 }
             }
 
-            // Etiquetas de secciones sobre la regla
             sections.forEach(sec => {
                 const x = sec.startTime * pxPerSecond;
                 ctx.fillStyle = '#f59e0b';
-                ctx.fillRect(x, 0, 2, 36);
+                ctx.fillRect(x, 0, 2, 40);
             });
         }
 
         function drawWaveformOnCanvas(canvas, buffer, colorHex, fadeInSec, fadeOutSec, totalDur) {
             const w = Math.max(20, Math.floor(totalDur * pxPerSecond));
-            const h = 52;
+            const h = 58;
             canvas.width = w;
             canvas.height = h;
             canvas.style.width = w + 'px';
@@ -1059,10 +1144,9 @@
             if (!buffer) return;
             const data = buffer.getChannelData(0);
             const step = Math.ceil(data.length / w);
-            const amp = h / 2 - 2;
+            const amp = h / 2 - 3;
 
             ctx.fillStyle = colorHex;
-            ctx.beginPath();
             for (let i = 0; i < w; i++) {
                 let min = 1.0, max = -1.0;
                 const start = i * step;
@@ -1075,15 +1159,14 @@
                 ctx.fillRect(i, (h - barH) / 2, 1, barH);
             }
 
-            // Triángulos visuales de Fade In / Fade Out
             if (fadeInSec > 0) {
                 const fw = Math.min(w, fadeInSec * pxPerSecond);
                 ctx.fillStyle = 'rgba(0,0,0,0.48)';
                 ctx.beginPath();
                 ctx.moveTo(0, 0); ctx.lineTo(fw, 0); ctx.lineTo(0, h);
                 ctx.closePath(); ctx.fill();
-                ctx.strokeStyle = 'rgba(255,255,255,0.6)';
-                ctx.lineWidth = 1.2;
+                ctx.strokeStyle = 'rgba(255,255,255,0.65)';
+                ctx.lineWidth = 1.4;
                 ctx.beginPath(); ctx.moveTo(0, h); ctx.lineTo(fw, 0); ctx.stroke();
             }
             if (fadeOutSec > 0) {
@@ -1092,16 +1175,15 @@
                 ctx.beginPath();
                 ctx.moveTo(w, 0); ctx.lineTo(w - fw, 0); ctx.lineTo(w, h);
                 ctx.closePath(); ctx.fill();
-                ctx.strokeStyle = 'rgba(255,255,255,0.6)';
-                ctx.lineWidth = 1.2;
+                ctx.strokeStyle = 'rgba(255,255,255,0.65)';
+                ctx.lineWidth = 1.4;
                 ctx.beginPath(); ctx.moveTo(w - fw, 0); ctx.lineTo(w, h); ctx.stroke();
             }
         }
 
-        // Arrastre horizontal de canciones completas en el timeline (Crossfade / Solapamiento)
         let dragState = null;
         function startDragSong(e, songId) {
-            if (e.target.tagName === 'INPUT' || e.target.tagName === 'BUTTON') return;
+            if (e.target.tagName === 'INPUT' || e.target.tagName === 'BUTTON' || e.target.tagName === 'SELECT') return;
             const song = songs.find(s => s.id === songId);
             if (!song) return;
             const clientX = e.touches ? e.touches[0].clientX : e.clientX;
@@ -1121,7 +1203,6 @@
             if (!song) return;
             song.startOffset = Math.max(0, Math.round((dragState.initialOffset + deltaSec) * 10) / 10);
 
-            // Actualizar posición visual al instante
             const blocks = document.querySelectorAll(`[data-song-clip="${song.id}"]`);
             blocks.forEach(b => b.style.left = `${song.startOffset * pxPerSecond}px`);
             const label = document.getElementById(`offset-label-${song.id}`);
@@ -1151,22 +1232,22 @@
 
                 const tracksHTML = song.collapsed ? '' : song.tracks.map(t => {
                     const panLabel = t.pan === -1 ? 'L' : (t.pan === 1 ? 'R' : 'C');
-                    const panColor = t.pan === -1 ? 'text-amber-300' : (t.pan === 1 ? 'text-emerald-300' : 'text-blue-300');
+                    const panColor = t.pan === -1 ? 'text-amber-300 border-amber-500/30' : (t.pan === 1 ? 'text-emerald-300 border-emerald-500/30' : 'text-blue-300 border-blue-500/30');
                     const dimmed = (anySolo && !t.solo) || t.muted;
 
                     return `
-                    <div class="flex border-b border-daw-border/70 h-[62px] bg-daw-bg">
+                    <div class="flex border-b border-studio-border/60 h-[68px] bg-studio-bg">
                         <!-- Controles Izquierda -->
-                        <div class="sticky left-0 z-10 w-[250px] sm:w-[270px] shrink-0 bg-daw-panel border-r border-daw-border px-3 py-1.5 flex flex-col justify-center gap-1.5">
+                        <div class="sticky left-0 z-10 w-[250px] sm:w-[280px] shrink-0 bg-studio-panel border-r border-studio-border px-3.5 py-2 flex flex-col justify-center gap-2">
                             <div class="flex items-center justify-between gap-2">
-                                <span class="text-xs font-medium text-slate-200 truncate flex items-center gap-1.5" title="${t.name}">
-                                    <span class="w-1.5 h-1.5 rounded-full shrink-0" style="background:${t.isGuide ? '#f59e0b' : song.color.hex}"></span>
+                                <span class="text-xs font-semibold text-slate-200 truncate flex items-center gap-2" title="${t.name}">
+                                    <span class="w-2 h-2 rounded-full shrink-0" style="background:${t.isGuide ? '#f59e0b' : song.color.hex}"></span>
                                     ${t.name}
                                 </span>
                                 <div class="flex items-center gap-1 shrink-0">
-                                    <button onclick="toggleMute('${song.id}','${t.id}')" class="w-5 h-5 rounded text-[10px] font-bold transition ${t.muted ? 'bg-rose-600 text-white' : 'bg-daw-bg border border-daw-border text-slate-400 hover:text-white'}">M</button>
-                                    <button onclick="toggleSolo('${song.id}','${t.id}')" class="w-5 h-5 rounded text-[10px] font-bold transition ${t.solo ? 'bg-amber-500 text-slate-950' : 'bg-daw-bg border border-daw-border text-slate-400 hover:text-white'}">S</button>
-                                    <button onclick="cyclePan('${song.id}','${t.id}')" title="Cambiar Paneo L / C / R" class="w-5 h-5 rounded text-[10px] font-bold bg-daw-bg border border-daw-border ${panColor}">${panLabel}</button>
+                                    <button onclick="toggleMute('${song.id}','${t.id}')" class="w-6 h-6 rounded-lg text-[10px] font-bold transition ${t.muted ? 'bg-rose-600 text-white' : 'bg-studio-bg border border-studio-border text-slate-400 hover:text-white'}">M</button>
+                                    <button onclick="toggleSolo('${song.id}','${t.id}')" class="w-6 h-6 rounded-lg text-[10px] font-bold transition ${t.solo ? 'bg-amber-500 text-slate-950' : 'bg-studio-bg border border-studio-border text-slate-400 hover:text-white'}">S</button>
+                                    <button onclick="cyclePan('${song.id}','${t.id}')" title="Paneo L / C / R" class="w-6 h-6 rounded-lg text-[10px] font-bold bg-studio-bg border ${panColor}">${panLabel}</button>
                                 </div>
                             </div>
                             <input type="range" min="0" max="1" step="0.01" value="${t.volume}" class="daw-slider w-full"
@@ -1178,7 +1259,7 @@
                             <div data-song-clip="${song.id}"
                                 onmousedown="startDragSong(event,'${song.id}')"
                                 ontouchstart="startDragSong(event,'${song.id}')"
-                                class="clip-draggable absolute top-1 bottom-1 rounded-md border overflow-hidden ${song.color.border} ${dimmed ? 'opacity-35' : ''}"
+                                class="clip-draggable absolute top-1 bottom-1 rounded-lg border overflow-hidden ${song.color.border} ${dimmed ? 'opacity-35' : ''}"
                                 style="left:${clipLeft}px; width:${clipWidth}px; background:${song.color.bg};">
                                 <canvas id="wf-${t.id}" class="block h-full"></canvas>
                             </div>
@@ -1189,31 +1270,30 @@
 
                 return `
                 <div class="flex flex-col">
-                    <!-- Encabezado de Canción (Colapsable + Controles de Fade y Offset) -->
-                    <div class="flex border-b border-daw-border bg-daw-card h-10">
-                        <div class="sticky left-0 z-10 w-[250px] sm:w-[270px] shrink-0 bg-daw-card border-r border-daw-border px-2.5 flex items-center justify-between gap-2">
-                            <button onclick="toggleSongCollapse('${song.id}')" class="flex items-center gap-1.5 text-left min-w-0">
+                    <div class="flex border-b border-studio-border bg-studio-card h-11">
+                        <div class="sticky left-0 z-10 w-[250px] sm:w-[280px] shrink-0 bg-studio-card border-r border-studio-border px-3 flex items-center justify-between gap-2">
+                            <button onclick="toggleSongCollapse('${song.id}')" class="flex items-center gap-2 text-left min-w-0">
                                 <span class="text-slate-400 text-[10px]">${song.collapsed ? '▶' : '▼'}</span>
                                 <span class="text-xs font-bold text-white truncate">${song.name}</span>
                             </button>
-                            <button onclick="removeSong('${song.id}')" title="Quitar canción" class="text-[10px] px-1.5 py-0.5 rounded bg-rose-500/10 text-rose-400 hover:bg-rose-500/20 shrink-0">Quitar</button>
+                            <button onclick="removeSong('${song.id}')" class="text-[10px] font-semibold px-2 py-1 rounded-lg bg-rose-500/10 text-rose-400 hover:bg-rose-500/20 shrink-0">Quitar</button>
                         </div>
                         <div class="relative flex-1 flex items-center px-3 gap-4 text-[11px] text-slate-300" style="min-width:${totalW}px">
                             <div data-song-clip="${song.id}"
                                 onmousedown="startDragSong(event,'${song.id}')"
                                 ontouchstart="startDragSong(event,'${song.id}')"
-                                class="clip-draggable absolute top-1 bottom-1 rounded-md border px-2 flex items-center gap-3 ${song.color.border} ${song.color.badge}"
+                                class="clip-draggable absolute top-1.5 bottom-1.5 rounded-lg border px-2.5 flex items-center gap-3 ${song.color.border} ${song.color.badge}"
                                 style="left:${clipLeft}px; width:${clipWidth}px;">
                                 <span class="font-bold text-[10px] truncate">Inicio: <span id="offset-label-${song.id}" class="font-mono">${fmtTime(song.startOffset)}</span></span>
-                                <label class="hidden sm:flex items-center gap-1 text-[10px] opacity-90">
+                                <label class="hidden sm:flex items-center gap-1 text-[10px]">
                                     Fade In
                                     <input type="number" step="0.5" min="0" max="15" value="${song.fadeIn}" onchange="updateSongFade('${song.id}','fadeIn',this.value)"
-                                        class="w-10 px-1 py-0.5 rounded bg-black/30 text-white font-mono text-center focus:outline-none">s
+                                        class="w-10 px-1 py-0.5 rounded bg-black/35 text-white font-mono text-center focus:outline-none">s
                                 </label>
-                                <label class="hidden sm:flex items-center gap-1 text-[10px] opacity-90">
+                                <label class="hidden sm:flex items-center gap-1 text-[10px]">
                                     Fade Out
                                     <input type="number" step="0.5" min="0" max="15" value="${song.fadeOut}" onchange="updateSongFade('${song.id}','fadeOut',this.value)"
-                                        class="w-10 px-1 py-0.5 rounded bg-black/30 text-white font-mono text-center focus:outline-none">s
+                                        class="w-10 px-1 py-0.5 rounded bg-black/35 text-white font-mono text-center focus:outline-none">s
                                 </label>
                             </div>
                         </div>
@@ -1223,7 +1303,6 @@
                 `;
             }).join('');
 
-            // Dibujar las ondas reales en cada canvas después de inyectar el HTML
             songs.forEach(song => {
                 if (song.collapsed) return;
                 song.tracks.forEach(t => {
@@ -1264,6 +1343,9 @@
         window.addEventListener('resize', () => {
             if (songs.length) updatePlayheadUI(isPlaying ? (audioCtx.currentTime - startCtxTime) : pauseOffset);
         });
+
+        // Arrancar selectores al cargar la página
+        initSelectors();
     </script>
 </body>
 </html>
