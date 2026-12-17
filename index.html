@@ -28,7 +28,7 @@
   }
   .app { display: flex; flex-direction: column; height: 100vh; }
 
-  /* 1. BARRA SUPERIOR (Estilo Playback) */
+  /* 1. BARRA SUPERIOR */
   .topbar {
     display: flex; align-items: center; gap: 8px;
     padding: 8px 12px; background: #121418; border-bottom: 1px solid var(--border);
@@ -66,7 +66,7 @@
   .pb-play.playing { background: var(--green-dim); }
   .pb-right { display: flex; gap: 6px; align-items: center; }
 
-  /* 2. TIRA DE CANCIONES / SETLIST */
+  /* 2. SETLIST */
   .setlist-bar {
     display: flex; gap: 10px; padding: 10px 12px;
     background: #101216; border-bottom: 1px solid var(--border);
@@ -106,9 +106,8 @@
     display: flex; flex-direction: column; align-items: center; justify-content: center;
     gap: 4px; cursor: pointer; flex-shrink: 0; padding: 8px;
   }
-  .song-add-card:hover { border-color: var(--green); color: var(--green); }
 
-  /* 3. ONDA COMPLETA DIVIDIDA POR SECCIONES */
+  /* 3. ONDA COMPLETA */
   .waveform-stage {
     position: relative; flex: 1; min-height: 150px; max-height: 250px;
     background: #14171c; border-bottom: 1px solid var(--border);
@@ -132,21 +131,18 @@
     background: rgba(15, 18, 22, 0.85); color: #fff;
     font-size: 11px; font-weight: 800; display: flex; align-items: center; justify-content: center;
   }
-  .section-marker.active .section-pill { background: var(--sec-color, #3ddc84); color: #051b0e; }
-
   .empty-wave {
     position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
     gap: 12px; flex-wrap: wrap; padding: 16px; text-align: center;
   }
 
-  /* 4. MEZCLADOR VERTICAL (Estilo Playback) */
+  /* 4. MEZCLADOR VERTICAL */
   .mixer-panel {
     height: 250px; background: #111317; display: flex; flex-direction: row;
     align-items: stretch; padding: 10px 12px; gap: 10px;
     overflow-x: auto; -webkit-overflow-scrolling: touch; flex-shrink: 0;
   }
   .mixer-panel.hidden { display: none; }
-
   .v-strip {
     min-width: 68px; width: 72px; background: #181b20; border: 1px solid var(--border);
     border-radius: 10px; padding: 8px 6px; display: flex; flex-direction: column;
@@ -158,7 +154,6 @@
     font-size: 11px; font-weight: 800; cursor: pointer;
   }
   .v-solo.on { background: var(--amber); border-color: var(--amber); color: #1b1100; }
-
   .v-fader-wrap {
     flex: 1; display: flex; align-items: center; justify-content: center;
     width: 100%; position: relative; min-height: 110px;
@@ -173,9 +168,7 @@
     width: 28px; height: 14px; border-radius: 4px;
     background: #d1d5db; border: 2px solid #111317; box-shadow: 0 2px 6px rgba(0,0,0,0.5);
   }
-  .v-pan {
-    display: flex; gap: 2px; width: 100%;
-  }
+  .v-pan { display: flex; gap: 2px; width: 100%; }
   .v-pan button {
     flex: 1; font-size: 9px; font-weight: 700; padding: 2px 0;
     border-radius: 4px; border: 1px solid #2e343f; background: #121418; color: var(--muted); cursor: pointer;
@@ -187,10 +180,8 @@
     cursor: pointer;
   }
   .v-name.muted { color: var(--red); text-decoration: line-through; }
-
   .master-sep { width: 1px; background: var(--border); flex-shrink: 0; margin: 4px 2px; }
 
-  /* Overlay de carga & Toast */
   .loading-overlay {
     position: fixed; inset: 0; background: rgba(10,12,15,0.84);
     z-index: 60; display: none; align-items: center; justify-content: center;
@@ -213,32 +204,26 @@
   }
   .toast.show { display: block; }
   .toast.err { background: #450a0a; border-color: #dc2626; }
-
   input[type="file"] { display: none; }
 </style>
 </head>
 <body>
 <div class="app">
-  <!-- 1. BARRA SUPERIOR -->
   <div class="topbar">
     <div class="tempo-box">
       <select id="bpmSelect"></select>
       <div class="sig">4/4</div>
     </div>
-
     <div class="clock-box">
       <div class="clock-main" id="clock">00:00</div>
       <div class="clock-sub" id="clockSub">0:00 / 0:00</div>
     </div>
-
     <button class="pb-btn" id="btnPad">PAD</button>
-
     <div class="pb-transport">
       <button class="pb-btn" id="btnBack" title="Volver al inicio">⏮</button>
       <button class="pb-btn pb-play" id="btnPlay" title="Play / Pausa">▶</button>
       <button class="pb-btn" id="btnFadeOut" title="Fade Out 3s">◺</button>
     </div>
-
     <div class="pb-right">
       <select id="keySelect" class="pb-btn" style="padding:0 8px;"></select>
       <button class="pb-btn" id="btnToggleMixer">🎚 Faders</button>
@@ -246,7 +231,6 @@
     </div>
   </div>
 
-  <!-- 2. TIRA DE CANCIONES / SETLIST -->
   <div class="setlist-bar" id="setlistBar">
     <button class="song-add-card" id="btnImport">
       <span style="font-size:18px;">＋</span>
@@ -259,22 +243,19 @@
     <input type="file" id="fileInput" multiple>
   </div>
 
-  <!-- 3. ONDA COMPLETA DIVIDIDA POR SECCIONES -->
   <div class="waveform-stage" id="waveStage">
     <div class="wave-inner" id="waveInner">
       <canvas class="wave-canvas" id="waveCanvas"></canvas>
       <div class="playhead" id="playhead" style="transform:translateX(0px);"></div>
       <div class="empty-wave" id="emptyWave">
-        <div style="color:var(--muted);font-size:13px;">Sube un <b>.zip</b> de multitracks o carga la <b>Demo</b> para ver la onda completa y sus secciones.</div>
+        <div style="color:var(--muted);font-size:13px;">Sube uno o varios <b>.zip</b> de multitracks (solo la canción activa usa RAM).</div>
       </div>
     </div>
   </div>
 
-  <!-- 4. MEZCLADOR VERTICAL -->
   <div class="mixer-panel" id="mixerPanel"></div>
 </div>
 
-<!-- Overlay de carga -->
 <div class="loading-overlay" id="loadingOverlay">
   <div class="loading-box">
     <div class="spinner"></div>
@@ -286,8 +267,8 @@
 
 <script>
 (() => {
-  const MAX_CANVAS_W = 2200;
-  const PEAK_POINTS = 600;
+  const MAX_CANVAS_W = 2000;
+  const PEAK_POINTS = 500;
   let idSeq = 1;
   const uid = () => 'id_' + Date.now().toString(36) + '_' + (idSeq++);
   const $ = id => document.getElementById(id);
@@ -295,32 +276,30 @@
   let audioCtx = null;
   let masterGainNode = null;
   let masterVolume = 0.9;
-  let songs = [];      // { id, name, key, color, duration, mixedPeaks, stems: [], sections: [] }
+
+  // Cada canción guarda su origen (zipFile o audioFiles) para NO llenar la RAM del iPad
+  // { id, name, key, color, duration, mixedPeaks, sourceType: 'zip'|'files'|'demo', zipFile, audioFiles, stemsMeta: [{id,name,gain,pan,mute,solo,peaks}], sections: [] }
+  let songs = [];
   let activeSongId = null;
+  let activeBuffers = {}; // stemId -> AudioBuffer (SOLO de la canción activa)
   let isPlaying = false;
   let playStartCtx = 0;
   let pauseOffset = 0;
   let activeSources = [];
   let rafId = null;
-  let padOsc = null;
-  let padGain = null;
+  let padOsc = null, padGain = null;
 
   const palette = ['#e67e22','#2563eb','#7c3aed','#059669','#db2777','#0891b2'];
   const secColors = ['#4f9cff','#3ddc84','#f59e0b','#ec4899','#a78bfa','#38bdf8'];
   const keys = ['C','C#','D','Eb','E','F','F#','G','Ab','A','Bb','B','Cm','Dm','Em','Fm','Gm','Am','Bm'];
 
-  // Dropdowns BPM y Tono
   for (let b = 60; b <= 180; b++) {
-    const o = document.createElement('option');
-    o.value = b; o.textContent = b;
-    if (b === 125) o.selected = true;
-    $('bpmSelect').appendChild(o);
+    const o = document.createElement('option'); o.value = b; o.textContent = b;
+    if (b === 125) o.selected = true; $('bpmSelect').appendChild(o);
   }
   keys.forEach(k => {
-    const o = document.createElement('option');
-    o.value = k; o.textContent = k;
-    if (k === 'G') o.selected = true;
-    $('keySelect').appendChild(o);
+    const o = document.createElement('option'); o.value = k; o.textContent = k;
+    if (k === 'G') o.selected = true; $('keySelect').appendChild(o);
   });
   $('keySelect').onchange = () => {
     const song = getActiveSong();
@@ -346,16 +325,12 @@
   }
 
   function ensureAudio() {
-    // 1. Indica a iPadOS que es audio multimedia (para sonar con el modo silencio puesto)
     if (navigator.audioSession) {
       try { navigator.audioSession.type = 'playback'; } catch (e) {}
     }
-    // 2. Desbloqueo adicional con elemento <audio> silencioso para Safari/iPad
     const unlockEl = document.getElementById('iosUnlockAudio') || (() => {
       const a = document.createElement('audio');
-      a.id = 'iosUnlockAudio';
-      a.playsInline = true;
-      a.loop = true;
+      a.id = 'iosUnlockAudio'; a.playsInline = true; a.loop = true;
       a.src = 'data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA';
       document.body.appendChild(a);
       return a;
@@ -384,7 +359,7 @@
   function computePeaks(buffer) {
     const data = buffer.getChannelData(0);
     const step = Math.max(1, Math.floor(data.length / PEAK_POINTS));
-    const stride = Math.max(1, Math.floor(step / 10));
+    const stride = Math.max(1, Math.floor(step / 8));
     const peaks = new Float32Array(PEAK_POINTS);
     for (let i = 0; i < PEAK_POINTS; i++) {
       let max = 0;
@@ -399,9 +374,9 @@
 
   function computeMixedPeaks(song) {
     const mixed = new Float32Array(PEAK_POINTS);
-    const soloMode = song.stems.some(st => st.solo);
-    song.stems.forEach(st => {
-      if (!(soloMode ? st.solo : !st.mute)) return;
+    const soloMode = song.stemsMeta.some(st => st.solo);
+    song.stemsMeta.forEach(st => {
+      if (!(soloMode ? st.solo : !st.mute) || !st.peaks) return;
       for (let i = 0; i < PEAK_POINTS; i++) mixed[i] += st.peaks[i] * st.gain;
     });
     let mx = 0.01;
@@ -435,7 +410,7 @@
     osc.start(); osc.stop(ctx.currentTime + 0.25);
   };
 
-  // PAD Ambiental continuo
+  // PAD Ambiental
   $('btnPad').onclick = () => {
     const ctx = ensureAudio();
     if (padOsc) {
@@ -456,91 +431,150 @@
     $('btnPad').classList.add('pad-on');
   };
 
-  // Subida de archivos (.zip o audios)
+  // Decodifica y carga en RAM ÚNICAMENTE la canción activa
+  async function activateSong(song) {
+    stopPlayback();
+    activeBuffers = {}; // Libera toda la RAM de la canción anterior inmediatamente
+    activeSongId = song.id;
+    $('keySelect').value = song.key;
+
+    if (song.sourceType === 'demo') {
+      const ctx = ensureAudio();
+      song.stemsMeta.forEach(st => {
+        activeBuffers[st.id] = toneBuf(ctx, song.duration, st.freq, st.pulse);
+      });
+      renderAll();
+      return;
+    }
+
+    const ctx = ensureAudio();
+    setLoading(true, `Preparando ${song.name}...`, 'Optimizando memoria en iPad');
+    const audioExt = /\.(wav|mp3|m4a|ogg|aac|flac|aiff)$/i;
+    try {
+      if (song.sourceType === 'zip') {
+        const zip = await JSZip.loadAsync(song.zipFile);
+        const entries = Object.values(zip.files).filter(en =>
+          !en.dir && !en.name.includes('__MACOSX') && !en.name.split('/').pop().startsWith('.') && audioExt.test(en.name)
+        );
+        const firstLoad = song.stemsMeta.length === 0;
+        let maxDur = 0;
+        for (let i = 0; i < entries.length; i++) {
+          const fname = entries[i].name.split('/').pop();
+          const clean = fname.replace(/\.[^.]+$/, '');
+          setLoading(true, song.name, `Cargando track ${i+1}/${entries.length}: ${clean}`);
+          let ab = await entries[i].async('arraybuffer');
+          try {
+            const buf = await decodeAudioSafe(ctx, ab);
+            ab = null; // liberar rápido
+            maxDur = Math.max(maxDur, buf.duration);
+            if (firstLoad) {
+              const id = uid();
+              song.stemsMeta.push({ id, name: clean, gain: 0.85, pan: autoPan(clean), mute: false, solo: false, peaks: computePeaks(buf) });
+              activeBuffers[id] = buf;
+            } else {
+              const meta = song.stemsMeta.find(m => m.name === clean);
+              if (meta) activeBuffers[meta.id] = buf;
+            }
+          } catch (err) { console.warn('Saltando track con error:', fname, err); }
+        }
+        if (firstLoad) {
+          song.duration = maxDur || 1;
+          const step = song.duration / 4;
+          song.sections = [
+            { label: 'I', time: 0, color: secColors[0] },
+            { label: 'V1', time: step, color: secColors[1] },
+            { label: 'C', time: step * 2, color: secColors[2] },
+            { label: 'P', time: step * 3, color: secColors[3] }
+          ];
+          song.mixedPeaks = computeMixedPeaks(song);
+        }
+      } else if (song.sourceType === 'files') {
+        const firstLoad = song.stemsMeta.length === 0;
+        let maxDur = 0;
+        for (let i = 0; i < song.audioFiles.length; i++) {
+          const f = song.audioFiles[i];
+          const clean = f.name.replace(/\.[^.]+$/, '');
+          setLoading(true, song.name, `Cargando track ${i+1}/${song.audioFiles.length}: ${clean}`);
+          let ab = await f.arrayBuffer();
+          try {
+            const buf = await decodeAudioSafe(ctx, ab);
+            ab = null;
+            maxDur = Math.max(maxDur, buf.duration);
+            if (firstLoad) {
+              const id = uid();
+              song.stemsMeta.push({ id, name: clean, gain: 0.85, pan: autoPan(clean), mute: false, solo: false, peaks: computePeaks(buf) });
+              activeBuffers[id] = buf;
+            } else {
+              const meta = song.stemsMeta.find(m => m.name === clean);
+              if (meta) activeBuffers[meta.id] = buf;
+            }
+          } catch (err) { console.warn(err); }
+        }
+        if (firstLoad) {
+          song.duration = maxDur || 1;
+          const step = song.duration / 4;
+          song.sections = [
+            { label: 'I', time: 0, color: secColors[0] },
+            { label: 'V1', time: step, color: secColors[1] },
+            { label: 'C', time: step * 2, color: secColors[2] },
+            { label: 'P', time: step * 3, color: secColors[3] }
+          ];
+          song.mixedPeaks = computeMixedPeaks(song);
+        }
+      }
+      pauseOffset = 0;
+      renderAll();
+    } catch (err) {
+      showToast('Error al cargar canción: ' + (err.message || err), true);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  // Subir nuevos archivos (.zip o audios) SIN recargar ni saturar RAM
   $('btnImport').onclick = () => $('fileInput').click();
   $('fileInput').onchange = async (e) => {
     const files = Array.from(e.target.files || []);
     if (!files.length) return;
     e.target.value = '';
-    const ctx = ensureAudio();
     const audioExt = /\.(wav|mp3|m4a|ogg|aac|flac|aiff)$/i;
     const zipFiles = files.filter(f => /\.zip$/i.test(f.name) || f.type.includes('zip'));
     const audioFiles = files.filter(f => audioExt.test(f.name) || (f.type && f.type.startsWith('audio/')));
 
     if (!zipFiles.length && !audioFiles.length) {
-      showToast('No se detectaron archivos .zip ni de audio compatibles.', true); return;
+      showToast('No se detectaron archivos .zip ni de audio compatibles.', true);
+      return;
     }
 
-    setLoading(true, 'Cargando multitracks...', `${files.length} archivo(s)`);
-    let added = 0;
-    try {
-      for (const zf of zipFiles) {
-        setLoading(true, `Descomprimiendo ${zf.name}`, 'Leyendo stems...');
-        const zip = await JSZip.loadAsync(await zf.arrayBuffer());
-        const entries = Object.values(zip.files).filter(en =>
-          !en.dir && !en.name.includes('__MACOSX') && !en.name.split('/').pop().startsWith('.') && audioExt.test(en.name)
-        );
-        const stems = []; let maxDur = 0;
-        for (let i = 0; i < entries.length; i++) {
-          const fname = entries[i].name.split('/').pop();
-          setLoading(true, `Decodificando ${zf.name}`, `${i+1}/${entries.length}: ${fname}`);
-          try {
-            const buf = await decodeAudioSafe(ctx, await entries[i].async('arraybuffer'));
-            maxDur = Math.max(maxDur, buf.duration);
-            const clean = fname.replace(/\.[^.]+$/, '');
-            stems.push({ id: uid(), name: clean, buffer: buf, peaks: computePeaks(buf), gain: 0.85, pan: autoPan(clean), mute: false, solo: false });
-          } catch (err) { console.warn(err); }
-        }
-        if (stems.length) {
-          const song = buildSong(zf.name.replace(/\.zip$/i,''), maxDur, stems);
-          songs.push(song); activeSongId = song.id; added++;
-        }
-      }
-      if (audioFiles.length) {
-        const stems = []; let maxDur = 0;
-        for (let i = 0; i < audioFiles.length; i++) {
-          const f = audioFiles[i];
-          setLoading(true, 'Decodificando audios...', `${i+1}/${audioFiles.length}: ${f.name}`);
-          try {
-            const buf = await decodeAudioSafe(ctx, await f.arrayBuffer());
-            maxDur = Math.max(maxDur, buf.duration);
-            const clean = f.name.replace(/\.[^.]+$/, '');
-            stems.push({ id: uid(), name: clean, buffer: buf, peaks: computePeaks(buf), gain: 0.85, pan: autoPan(clean), mute: false, solo: false });
-          } catch (err) { console.warn(err); }
-        }
-        if (stems.length) {
-          const song = buildSong(`Canción ${songs.length + 1}`, maxDur, stems);
-          songs.push(song); activeSongId = song.id; added++;
-        }
-      }
-      if (added > 0) {
-        pauseOffset = 0;
-        showToast(`✅ ${added} canción(es) cargada(s).`);
-        renderAll();
-      } else showToast('No se pudieron decodificar los audios.', true);
-    } catch (err) {
-      showToast('Error al subir: ' + (err.message || err), true);
-    } finally { setLoading(false); }
+    let lastAdded = null;
+    zipFiles.forEach(zf => {
+      const song = {
+        id: uid(), name: zf.name.replace(/\.zip$/i,''), key: $('keySelect').value,
+        color: palette[songs.length % palette.length], duration: 0,
+        sourceType: 'zip', zipFile: zf, stemsMeta: [], sections: [], mixedPeaks: null
+      };
+      songs.push(song);
+      lastAdded = song;
+    });
+
+    if (audioFiles.length) {
+      const song = {
+        id: uid(), name: `Canción ${songs.length + 1}`, key: $('keySelect').value,
+        color: palette[songs.length % palette.length], duration: 0,
+        sourceType: 'files', audioFiles, stemsMeta: [], sections: [], mixedPeaks: null
+      };
+      songs.push(song);
+      lastAdded = song;
+    }
+
+    renderSetlist();
+    if (lastAdded) {
+      await activateSong(lastAdded);
+      showToast(`✅ "${lastAdded.name}" agregada al setlist.`);
+    }
   };
 
-  function buildSong(name, duration, stems) {
-    const step = duration / 4;
-    const song = {
-      id: uid(), name, key: $('keySelect').value,
-      color: palette[songs.length % palette.length],
-      duration, stems,
-      sections: [
-        { label: 'I', time: 0, color: secColors[0] },
-        { label: 'V1', time: step, color: secColors[1] },
-        { label: 'C', time: step * 2, color: secColors[2] },
-        { label: 'P', time: step * 3, color: secColors[3] }
-      ]
-    };
-    song.mixedPeaks = computeMixedPeaks(song);
-    return song;
-  }
-
-  // Demo sintetizada (2 canciones)
+  // Demo sintetizada ligera
   function toneBuf(ctx, dur, freq, pulse = false) {
     const sr = ctx.sampleRate, buf = ctx.createBuffer(1, Math.floor(sr * dur), sr);
     const d = buf.getChannelData(0);
@@ -553,31 +587,33 @@
     }
     return buf;
   }
-  $('btnDemo').onclick = () => {
-    const ctx = ensureAudio();
+
+  $('btnDemo').onclick = async () => {
     stopPlayback();
     songs = [];
-    const s1 = buildSong('Alabanza Demo', 24, [
-      { id: uid(), name: 'Click', buffer: toneBuf(ctx, 24, 1000, true), gain: 0.65, pan: -1, mute: false, solo: false },
-      { id: uid(), name: 'Guide', buffer: toneBuf(ctx, 24, 520, true), gain: 0.35, pan: -1, mute: false, solo: false },
-      { id: uid(), name: 'Drums', buffer: toneBuf(ctx, 24, 110, false), gain: 0.8, pan: 1, mute: false, solo: false },
-      { id: uid(), name: 'Keys', buffer: toneBuf(ctx, 24, 196, false), gain: 0.75, pan: 1, mute: false, solo: false },
-      { id: uid(), name: 'Pad', buffer: toneBuf(ctx, 24, 293.66, false), gain: 0.6, pan: 1, mute: false, solo: false }
-    ]);
-    s1.key = 'G'; s1.mixedPeaks = computeMixedPeaks(s1);
-    const s2 = buildSong('Coro Final', 20, [
-      { id: uid(), name: 'Click', buffer: toneBuf(ctx, 20, 1000, true), gain: 0.65, pan: -1, mute: false, solo: false },
-      { id: uid(), name: 'Keys', buffer: toneBuf(ctx, 20, 164.81, false), gain: 0.8, pan: 1, mute: false, solo: false },
-      { id: uid(), name: 'Synth', buffer: toneBuf(ctx, 20, 246.94, false), gain: 0.7, pan: 1, mute: false, solo: false }
-    ]);
-    s2.key = 'E'; s2.mixedPeaks = computeMixedPeaks(s2);
-    songs.push(s1, s2);
-    activeSongId = s1.id;
-    pauseOffset = 0;
-    renderAll();
+    const ctx = ensureAudio();
+    const s1 = {
+      id: uid(), name: 'Alabanza Demo', key: 'G', color: palette[0], duration: 24, sourceType: 'demo',
+      stemsMeta: [
+        { id: uid(), name: 'Click', gain: 0.65, pan: -1, mute: false, solo: false, freq: 1000, pulse: true },
+        { id: uid(), name: 'Drums', gain: 0.8, pan: 1, mute: false, solo: false, freq: 110, pulse: false },
+        { id: uid(), name: 'Keys', gain: 0.75, pan: 1, mute: false, solo: false, freq: 196, pulse: false },
+        { id: uid(), name: 'Pad', gain: 0.6, pan: 1, mute: false, solo: false, freq: 293.66, pulse: false }
+      ],
+      sections: [
+        { label: 'I', time: 0, color: secColors[0] },
+        { label: 'V1', time: 6, color: secColors[1] },
+        { label: 'C', time: 12, color: secColors[2] },
+        { label: 'P', time: 18, color: secColors[3] }
+      ]
+    };
+    s1.stemsMeta.forEach(st => st.peaks = computePeaks(toneBuf(ctx, 24, st.freq, st.pulse)));
+    s1.mixedPeaks = computeMixedPeaks(s1);
+    songs.push(s1);
+    renderSetlist();
+    await activateSong(s1);
   };
 
-  // Render Setlist
   function renderSetlist() {
     const bar = $('setlistBar');
     bar.querySelectorAll('.song-card').forEach(el => el.remove());
@@ -589,7 +625,7 @@
         <div class="song-art" style="background:linear-gradient(135deg, ${song.color}, #181b20);">
           <span class="song-badge">${idx+1}</span>
           <button class="song-del" title="Quitar">✕</button>
-          <span>${fmtShort(song.duration)}</span>
+          <span>${song.duration ? fmtShort(song.duration) : '...'}</span>
         </div>
         <div class="song-meta">
           <span class="song-title">${song.name}</span>
@@ -599,44 +635,35 @@
       card.querySelector('.song-del').onclick = (e) => {
         e.stopPropagation();
         songs = songs.filter(x => x.id !== song.id);
-        if (activeSongId === song.id) { stopPlayback(); activeSongId = songs[0]?.id || null; }
-        renderAll();
+        if (activeSongId === song.id) {
+          stopPlayback(); activeBuffers = {};
+          activeSongId = songs[0]?.id || null;
+          if (songs[0]) activateSong(songs[0]); else renderAll();
+        } else renderSetlist();
       };
-      card.onclick = () => {
-        if (activeSongId === song.id) return;
-        const wasPlaying = isPlaying;
-        stopPlayback();
-        activeSongId = song.id;
-        $('keySelect').value = song.key;
-        renderAll();
-        if (wasPlaying) startPlayback(0);
-      };
+      card.onclick = () => { if (activeSongId !== song.id) activateSong(song); };
       bar.insertBefore(card, addBtn);
     });
   }
 
-  // Render Onda Completa + Secciones
   function renderWaveform() {
     const song = getActiveSong();
     $('emptyWave').style.display = song ? 'none' : 'flex';
     const inner = $('waveInner');
     inner.querySelectorAll('.section-marker').forEach(el => el.remove());
     const canvas = $('waveCanvas');
-    if (!song) { canvas.width = 0; canvas.height = 0; updateClock(); return; }
+    if (!song || !song.duration) { canvas.width = 0; canvas.height = 0; updateClock(); return; }
 
     const stageW = $('waveStage').clientWidth;
-    const w = Math.min(MAX_CANVAS_W, Math.max(stageW, Math.floor(song.duration * 26)));
+    const w = Math.min(MAX_CANVAS_W, Math.max(stageW, Math.floor(song.duration * 22)));
     const h = $('waveStage').clientHeight || 190;
     inner.style.width = w + 'px';
     canvas.width = w; canvas.height = h;
     const ctx = canvas.getContext('2d');
     ctx.fillStyle = '#14171c'; ctx.fillRect(0, 0, w, h);
-
-    // Línea central
     const mid = h / 2;
     ctx.fillStyle = '#252932'; ctx.fillRect(0, mid, w, 1);
 
-    // Barras de onda estilo Playback
     const peaks = song.mixedPeaks || computeMixedPeaks(song);
     ctx.fillStyle = '#d1d5db';
     for (let x = 0; x < w; x += 2) {
@@ -645,12 +672,10 @@
       ctx.fillRect(x, mid - bh / 2, 1.6, bh);
     }
 
-    // Marcadores de sección circulares
     song.sections.forEach(sec => {
-      const leftPx = (sec.time / song.duration) * w;
       const m = document.createElement('div');
       m.className = 'section-marker';
-      m.style.left = leftPx + 'px';
+      m.style.left = ((sec.time / song.duration) * w) + 'px';
       m.style.setProperty('--sec-color', sec.color);
       m.innerHTML = `<div class="section-pill">${sec.label}</div>`;
       m.onclick = (e) => { e.stopPropagation(); seekTo(sec.time); };
@@ -659,36 +684,29 @@
 
     canvas.onclick = (e) => {
       const rect = canvas.getBoundingClientRect();
-      const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / w));
-      seekTo(ratio * song.duration);
+      seekTo(Math.max(0, Math.min(1, (e.clientX - rect.left) / w)) * song.duration);
     };
     updateClock();
   }
 
-  // Render Mezclador Vertical (estilo Playback)
   function renderMixer() {
     const panel = $('mixerPanel');
     panel.innerHTML = '';
     const song = getActiveSong();
-    if (!song) {
+    if (!song || !song.stemsMeta.length) {
       panel.innerHTML = '<div style="color:var(--muted);font-size:12px;display:flex;align-items:center;padding:0 12px;">Sin canción activa.</div>';
       return;
     }
 
-    song.stems.forEach(stem => {
-      const strip = document.createElement('div');
-      strip.className = 'v-strip';
-
+    song.stemsMeta.forEach(stem => {
+      const strip = document.createElement('div'); strip.className = 'v-strip';
       const solo = document.createElement('button');
-      solo.className = 'v-solo' + (stem.solo ? ' on' : '');
-      solo.textContent = 'S';
+      solo.className = 'v-solo' + (stem.solo ? ' on' : ''); solo.textContent = 'S';
       solo.onclick = () => {
-        stem.solo = !stem.solo;
-        solo.classList.toggle('on', stem.solo);
+        stem.solo = !stem.solo; solo.classList.toggle('on', stem.solo);
         song.mixedPeaks = computeMixedPeaks(song);
         renderWaveform(); updateLiveGains();
       };
-
       const fw = document.createElement('div'); fw.className = 'v-fader-wrap';
       const f = document.createElement('input');
       f.type = 'range'; f.min = 0; f.max = 1; f.step = 0.01; f.value = stem.gain; f.className = 'v-fader';
@@ -711,43 +729,32 @@
       const name = document.createElement('div');
       name.className = 'v-name' + (stem.mute ? ' muted' : '');
       name.textContent = stem.name;
-      name.title = 'Toca para mutear / activar';
       name.onclick = () => {
-        stem.mute = !stem.mute;
-        name.classList.toggle('muted', stem.mute);
+        stem.mute = !stem.mute; name.classList.toggle('muted', stem.mute);
         song.mixedPeaks = computeMixedPeaks(song);
         renderWaveform(); updateLiveGains();
       };
-
       strip.appendChild(solo); strip.appendChild(fw); strip.appendChild(pan); strip.appendChild(name);
       panel.appendChild(strip);
     });
 
-    // Separador + Fader Master
-    const sep = document.createElement('div'); sep.className = 'master-sep';
-    panel.appendChild(sep);
-
+    const sep = document.createElement('div'); sep.className = 'master-sep'; panel.appendChild(sep);
     const mStrip = document.createElement('div'); mStrip.className = 'v-strip';
     mStrip.innerHTML = `<div style="font-size:10px;color:var(--green);font-weight:800;">OUT</div>`;
     const mfw = document.createElement('div'); mfw.className = 'v-fader-wrap';
     const mf = document.createElement('input');
     mf.type = 'range'; mf.min = 0; mf.max = 1; mf.step = 0.01; mf.value = masterVolume; mf.className = 'v-fader';
-    mf.oninput = () => {
-      masterVolume = parseFloat(mf.value);
-      if (masterGainNode) masterGainNode.gain.value = masterVolume;
-    };
+    mf.oninput = () => { masterVolume = parseFloat(mf.value); if (masterGainNode) masterGainNode.gain.value = masterVolume; };
     mfw.appendChild(mf);
     const mName = document.createElement('div'); mName.className = 'v-name'; mName.textContent = 'Master';
-    mStrip.appendChild(mfw); mStrip.appendChild(mName);
-    panel.appendChild(mStrip);
+    mStrip.appendChild(mfw); mStrip.appendChild(mName); panel.appendChild(mStrip);
   }
 
   function renderAll() { renderSetlist(); renderWaveform(); renderMixer(); }
 
-  // Motor de Audio
   function updateLiveGains() {
     const song = getActiveSong(); if (!song) return;
-    const soloMode = song.stems.some(st => st.solo);
+    const soloMode = song.stemsMeta.some(st => st.solo);
     activeSources.forEach(({ stem, gainNode, panNode }) => {
       gainNode.gain.value = (soloMode ? stem.solo : !stem.mute) ? stem.gain : 0;
       panNode.pan.value = stem.pan;
@@ -767,14 +774,16 @@
     isPlaying = true;
     playStartCtx = ctx.currentTime - offset;
     $('btnPlay').textContent = '⏸'; $('btnPlay').classList.add('playing');
-    const soloMode = song.stems.some(st => st.solo);
-    song.stems.forEach(stem => {
-      const src = ctx.createBufferSource(); src.buffer = stem.buffer;
+    const soloMode = song.stemsMeta.some(st => st.solo);
+    song.stemsMeta.forEach(stem => {
+      const buf = activeBuffers[stem.id];
+      if (!buf) return;
+      const src = ctx.createBufferSource(); src.buffer = buf;
       const gainNode = ctx.createGain();
       gainNode.gain.value = (soloMode ? stem.solo : !stem.mute) ? stem.gain : 0;
       const panNode = ctx.createStereoPanner(); panNode.pan.value = stem.pan;
       src.connect(gainNode); gainNode.connect(panNode); panNode.connect(masterGainNode);
-      src.start(ctx.currentTime, Math.min(offset, stem.buffer.duration - 0.01));
+      src.start(ctx.currentTime, Math.min(offset, buf.duration - 0.01));
       activeSources.push({ src, stem, gainNode, panNode });
     });
     tick();
@@ -803,8 +812,8 @@
     const song = getActiveSong();
     const t = isPlaying ? (audioCtx.currentTime - playStartCtx) : pauseOffset;
     $('clock').textContent = fmtClock(t);
-    $('clockSub').textContent = song ? `${fmtShort(t)} / ${fmtShort(song.duration)}` : '0:00 / 0:00';
-    if (song) {
+    $('clockSub').textContent = song && song.duration ? `${fmtShort(t)} / ${fmtShort(song.duration)}` : '0:00 / 0:00';
+    if (song && song.duration) {
       const w = parseFloat($('waveInner').style.width) || 1;
       $('playhead').style.transform = `translateX(${Math.min(1, t / song.duration) * w}px)`;
     } else $('playhead').style.transform = 'translateX(0px)';
