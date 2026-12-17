@@ -346,6 +346,22 @@
   }
 
   function ensureAudio() {
+    // 1. Indica a iPadOS que es audio multimedia (para sonar con el modo silencio puesto)
+    if (navigator.audioSession) {
+      try { navigator.audioSession.type = 'playback'; } catch (e) {}
+    }
+    // 2. Desbloqueo adicional con elemento <audio> silencioso para Safari/iPad
+    const unlockEl = document.getElementById('iosUnlockAudio') || (() => {
+      const a = document.createElement('audio');
+      a.id = 'iosUnlockAudio';
+      a.playsInline = true;
+      a.loop = true;
+      a.src = 'data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA';
+      document.body.appendChild(a);
+      return a;
+    })();
+    unlockEl.play().catch(() => {});
+
     if (!audioCtx) {
       audioCtx = new (window.AudioContext || window.webkitAudioContext)();
       masterGainNode = audioCtx.createGain();
