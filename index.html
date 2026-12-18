@@ -37,7 +37,6 @@
       user-select: none;
     }
 
-    /* 1. BARRA SUPERIOR */
     .topbar {
       display: flex;
       align-items: center;
@@ -121,7 +120,6 @@
       align-items: center;
       justify-content: center;
       gap: 6px;
-      transition: transform 0.08s ease;
     }
     .btn:active { transform: scale(0.96); }
     .btn-pad { min-width: 66px; }
@@ -175,7 +173,6 @@
       cursor: pointer;
     }
 
-    /* 2. SETLIST HORIZONTAL */
     .setlist {
       display: flex;
       gap: 10px;
@@ -194,7 +191,6 @@
       border: 1px solid var(--border);
       background: var(--card);
       cursor: pointer;
-      transition: border-color 0.15s ease;
     }
     .song-card.active {
       border: 2px solid var(--green);
@@ -247,7 +243,6 @@
       padding: 12px 4px;
     }
 
-    /* 3. ESCENARIO DE ONDA + SECCIONES */
     .stage {
       flex: 1;
       min-height: 140px;
@@ -279,7 +274,6 @@
       align-items: center;
       justify-content: center;
     }
-    .sec-btn:active { transform: scale(0.92); }
     .wave-container {
       flex: 1;
       display: flex;
@@ -293,7 +287,6 @@
       border-radius: 4px;
       background: rgba(255,255,255,0.55);
       min-width: 2px;
-      transition: background 0.1s ease;
     }
     .wave-bar.passed { background: var(--green); }
     .playhead {
@@ -313,7 +306,6 @@
       z-index: 2;
     }
 
-    /* 4. MEZCLADOR VERTICAL */
     .mixer {
       height: 255px;
       flex-shrink: 0;
@@ -382,13 +374,8 @@
       border-radius: 50%;
       background: var(--green);
       cursor: pointer;
-      box-shadow: 0 2px 6px rgba(0,0,0,0.45);
     }
-    .pan-row {
-      display: flex;
-      gap: 3px;
-      width: 100%;
-    }
+    .pan-row { display: flex; gap: 3px; width: 100%; }
     .pan-btn {
       flex: 1;
       border: none;
@@ -415,15 +402,11 @@
       cursor: pointer;
       padding: 2px 0;
     }
-    .track-name.muted {
-      color: var(--red);
-      text-decoration: line-through;
-    }
+    .track-name.muted { color: var(--red); text-decoration: line-through; }
   </style>
 </head>
 <body>
 
-  <!-- 1. BARRA SUPERIOR -->
   <div class="topbar">
     <div class="brand">WorshipFlow</div>
 
@@ -459,10 +442,8 @@
     </div>
   </div>
 
-  <!-- 2. SETLIST -->
   <div class="setlist" id="setlistBar"></div>
 
-  <!-- 3. ESCENARIO DE ONDA Y SECCIONES -->
   <div class="stage" id="waveformStage">
     <div class="sections-row" id="sectionsRow"></div>
     <div class="wave-container" id="waveContainer">
@@ -474,7 +455,6 @@
     </div>
   </div>
 
-  <!-- 4. MEZCLADOR -->
   <div class="mixer" id="mixerArea"></div>
 
   <script>
@@ -509,7 +489,6 @@
     let masterVolume = 0.9;
     let rafId = null;
 
-    // Inicializar BPM y Tono
     const bpmSelect = document.getElementById("bpmSelect");
     for (let b = 60; b <= 180; b += 2) {
       const opt = document.createElement("option");
@@ -530,7 +509,6 @@
       document.getElementById("statusText").textContent = msg;
     }
 
-    // Mostrar / Ocultar Mezclador
     const toggleMixerBtn = document.getElementById("toggleMixerBtn");
     toggleMixerBtn.onclick = () => {
       const area = document.getElementById("mixerArea");
@@ -538,7 +516,6 @@
       toggleMixerBtn.classList.toggle("active", !area.classList.contains("hidden"));
     };
 
-    // PAD Ambiental
     function startPad(key) {
       if (!padCtx) padCtx = new (window.AudioContext || window.webkitAudioContext)();
       if (padCtx.state === "suspended") padCtx.resume();
@@ -586,7 +563,6 @@
       renderSetlist();
     };
 
-    // Crear picos visuales para la onda
     function makePeaks(count = 90) {
       const arr = [];
       for (let i = 0; i < count; i++) {
@@ -599,7 +575,8 @@
     function makeStem(name, url) {
       const audio = new Audio();
       audio.src = url;
-      audio.preload = "metadata";
+      audio.preload = "auto";
+      audio.playsInline = true;
       audio.preservesPitch = true;
       audio.webkitPreservesPitch = true;
       const cleanName = name.replace(/\.[^/.]+$/, "");
@@ -608,7 +585,24 @@
       return { name: cleanName, url, audio, gain: 0.85, pan, muted: false, solo: false };
     }
 
-    // Subir Audios o .ZIP
+    // Esperar a que un <audio> esté listo para reproducir sin retraso
+    function waitReady(audio) {
+      if (audio.readyState >= 2) return Promise.resolve();
+      return new Promise(resolve => {
+        const done = () => {
+          audio.removeEventListener("canplay", done);
+          audio.removeEventListener("loadeddata", done);
+          audio.removeEventListener("error", done);
+          resolve();
+        };
+        audio.addEventListener("canplay", done);
+        audio.addEventListener("loadeddata", done);
+        audio.addEventListener("error", done);
+        audio.load();
+        setTimeout(done, 1200);
+      });
+    }
+
     document.getElementById("fileInput").addEventListener("change", async (e) => {
       const files = Array.from(e.target.files || []);
       if (!files.length) return;
@@ -661,7 +655,9 @@
         };
         songs.push(song);
         activeIndex = songs.length - 1;
-        setStatus(`${song.title} lista (${newStems.length} tracks).`);
+        setStatus(`Sincronizando ${newStems.length} tracks...`);
+        await Promise.all(newStems.map(s => waitReady(s.audio)));
+        setStatus(`${song.title} lista y sincronizada (${newStems.length} tracks).`);
         applyMix();
         renderAll();
       } else {
@@ -681,24 +677,36 @@
       });
     }
 
-    function togglePlay() {
+    // Reproducción sincronizada (evita desfase / flanger al arrancar)
+    async function togglePlay() {
       if (activeIndex < 0) return;
       const song = songs[activeIndex];
       if (isPlaying) {
         stopPlayback();
-      } else {
-        applyMix();
-        const rate = Math.max(0.5, Math.min(2.0, song.bpm / song.originalBpm));
-        song.stems.forEach(s => {
-          s.audio.playbackRate = rate;
-          s.audio.play().catch(() => {});
-        });
-        isPlaying = true;
-        const pb = document.getElementById("playBtn");
-        pb.textContent = "⏸";
-        pb.classList.add("playing");
-        updateClockLoop();
+        return;
       }
+
+      applyMix();
+      const rate = Math.max(0.5, Math.min(2.0, song.bpm / song.originalBpm));
+      const startTime = song.stems[0]?.audio.currentTime || 0;
+
+      setStatus("Alineando tracks...");
+      await Promise.all(song.stems.map(s => waitReady(s.audio)));
+
+      // Todos arrancan desde el mismo punto exacto
+      song.stems.forEach(s => {
+        s.audio.playbackRate = rate;
+        s.audio.currentTime = startTime;
+      });
+
+      await Promise.all(song.stems.map(s => s.audio.play().catch(() => {})));
+
+      isPlaying = true;
+      const pb = document.getElementById("playBtn");
+      pb.textContent = "⏸";
+      pb.classList.add("playing");
+      setStatus(`Reproduciendo ${song.title} (sincronizado)`);
+      updateClockLoop();
     }
 
     function stopPlayback() {
@@ -725,7 +733,6 @@
       updateClock();
     }
 
-    // Tocar la onda para saltar a cualquier punto
     document.getElementById("waveContainer").onclick = (e) => {
       const rect = e.currentTarget.getBoundingClientRect();
       const ratio = (e.clientX - rect.left) / rect.width;
@@ -738,6 +745,18 @@
       return max;
     }
 
+    // Auto-alineación continua en vivo: corrige desfases mayores a 35 ms
+    function syncActiveStems(song) {
+      if (!isPlaying || song.stems.length < 2) return;
+      const masterTime = song.stems[0].audio.currentTime;
+      for (let i = 1; i < song.stems.length; i++) {
+        const a = song.stems[i].audio;
+        if (!a.paused && Math.abs(a.currentTime - masterTime) > 0.035) {
+          a.currentTime = masterTime;
+        }
+      }
+    }
+
     function updateClock() {
       if (activeIndex < 0) {
         document.getElementById("clockMain").textContent = "00:00";
@@ -746,6 +765,7 @@
         return;
       }
       const song = songs[activeIndex];
+      syncActiveStems(song);
       const cur = song.stems[0]?.audio.currentTime || 0;
       const dur = getSongDuration(song);
       const ratio = dur > 0 ? Math.min(1, cur / dur) : 0;
