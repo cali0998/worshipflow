@@ -6,6 +6,8 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <title>WorshipFlow — Live Multitrack</title>
+  <!-- Librería ligera para abrir archivos .zip directamente en el iPad -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
   <style>
     :root {
       --bg: #0d0f12;
@@ -31,7 +33,6 @@
       overflow: hidden;
     }
 
-    /* Barra Superior */
     .topbar {
       display: flex;
       align-items: center;
@@ -72,13 +73,38 @@
     .btn-pad.on { background: rgba(34,197,94,0.22); border-color: var(--green); color: var(--green); }
     .btn-play { background: rgba(34,197,94,0.18); border-color: rgba(34,197,94,0.5); color: var(--green); min-width: 88px; }
     .btn-play.playing { background: rgba(245,158,11,0.22); border-color: var(--orange); color: var(--orange); }
-    .btn-upload { background: rgba(59,130,246,0.2); border-color: rgba(59,130,246,0.5); color: #93c5fd; }
+
+    /* Botón de subida compatible con Safari/iPadOS */
+    .upload-wrap {
+      position: relative;
+      overflow: hidden;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(59,130,246,0.22);
+      border: 1px solid rgba(59,130,246,0.55);
+      color: #93c5fd;
+      border-radius: 10px;
+      padding: 10px 16px;
+      font-size: 13px;
+      font-weight: 700;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .upload-wrap input[type="file"] {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      opacity: 0;
+      cursor: pointer;
+    }
+
     .clock {
       font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
       font-size: 15px; font-weight: 700; margin-left: auto; white-space: nowrap;
     }
 
-    /* Setlist Horizontal */
     .setlist {
       display: flex; gap: 10px; padding: 10px 14px;
       background: #101318;
@@ -108,7 +134,6 @@
       font-size: 16px; padding: 0 4px; cursor: pointer;
     }
 
-    /* Barra de Progreso */
     .progress-wrap {
       padding: 12px 14px 8px;
       background: #11151b;
@@ -122,7 +147,6 @@
       font-size: 11px; color: var(--muted); margin-top: 4px;
     }
 
-    /* Mezclador de Tracks */
     .mixer {
       flex: 1;
       display: flex;
@@ -192,7 +216,6 @@
 </head>
 <body>
 
-  <!-- 1. BARRA SUPERIOR -->
   <div class="topbar">
     <div class="brand">WorshipFlow</div>
 
@@ -210,27 +233,24 @@
     <button class="btn" id="rewindBtn">⏮</button>
     <button class="btn btn-play" id="playBtn">▶ PLAY</button>
 
-    <label class="btn btn-upload">
-      + Subir Tracks
-      <input type="file" id="fileInput" accept="audio/*" multiple hidden />
-    </label>
+    <div class="upload-wrap">
+      + Subir Audio / ZIP
+      <input type="file" id="fileInput" multiple accept=".mp3,.wav,.m4a,.aac,.ogg,.flac,.zip,audio/*,application/zip" />
+    </div>
 
     <div class="clock" id="clockText">00:00 / 00:00</div>
   </div>
 
-  <!-- 2. SETLIST -->
   <div class="setlist" id="setlistBar"></div>
 
-  <!-- 3. PROGRESO -->
   <div class="progress-wrap">
     <input type="range" id="seekBar" class="progress-bar" min="0" max="100" step="0.1" value="0" />
     <div class="status-line">
-      <span id="statusText">Listo. Sube tus audios (.mp3 / .m4a / .wav) para crear una canción.</span>
-      <span id="activeInfo">Demo</span>
+      <span id="statusText">Listo. Toca "+ Subir Audio / ZIP" para agregar audios o un archivo .zip.</span>
+      <span id="activeInfo">Sin canción</span>
     </div>
   </div>
 
-  <!-- 4. MEZCLADOR -->
   <div class="mixer" id="mixerArea"></div>
 
   <script>
@@ -240,8 +260,8 @@
       G:196.00,Ab:207.65,A:220.00,Bb:233.08,B:246.94,
       Cm:130.81,Dm:146.83,Em:164.81,Fm:174.61,Gm:196.00,Am:220.00,Bm:246.94
     };
+    const AUDIO_EXT = /\.(mp3|wav|m4a|aac|ogg|flac|caf|aiff)$/i;
 
-    // Estado de la app
     let songs = [];
     let activeIndex = -1;
     let isPlaying = false;
@@ -251,7 +271,6 @@
     let masterVolume = 0.9;
     let rafId = null;
 
-    // Inicializar selectores
     const bpmSelect = document.getElementById("bpmSelect");
     for (let b = 60; b <= 180; b += 2) {
       const opt = document.createElement("option");
@@ -268,7 +287,10 @@
       keySelect.appendChild(opt);
     });
 
-    // PAD ambiental ligero (Web Audio)
+    function setStatus(msg) {
+      document.getElementById("statusText").textContent = msg;
+    }
+
     function startPad(key) {
       if (!padCtx) padCtx = new (window.AudioContext || window.webkitAudioContext)();
       if (padCtx.state === "suspended") padCtx.resume();
@@ -297,7 +319,6 @@
       else stopPadNodes();
     };
 
-    // Cambio de Tono y BPM
     keySelect.onchange = () => {
       if (activeIndex >= 0) songs[activeIndex].key = keySelect.value;
       if (padOn) startPad(keySelect.value);
@@ -317,39 +338,79 @@
       renderSetlist();
     };
 
-    // Subir archivos en STREAMING (no llena la RAM)
-    document.getElementById("fileInput").onchange = (e) => {
+    // Lectura de audios individuales y archivos .ZIP
+    function makeStem(name, url) {
+      const audio = new Audio();
+      audio.src = url;
+      audio.preload = "metadata";
+      audio.preservesPitch = true;
+      audio.webkitPreservesPitch = true;
+      const cleanName = name.replace(/\.[^/.]+$/, "");
+      const lower = cleanName.toLowerCase();
+      const pan = (lower.includes("click") || lower.includes("guide") || lower.includes("guia")) ? -1 : 0;
+      return { name: cleanName, url, audio, gain: 0.85, pan, muted: false, solo: false };
+    }
+
+    document.getElementById("fileInput").addEventListener("change", async (e) => {
       const files = Array.from(e.target.files || []);
       if (!files.length) return;
 
-      const newStems = files.map(file => {
-        const url = URL.createObjectURL(file);
-        const audio = new Audio();
-        audio.src = url;
-        audio.preload = "metadata";
-        audio.preservesPitch = true;
-        const cleanName = file.name.replace(/\.[^/.]+$/, "");
-        const lower = cleanName.toLowerCase();
-        const pan = (lower.includes("click") || lower.includes("guide") || lower.includes("guia")) ? -1 : 0;
-        return { name: cleanName, url, audio, gain: 0.85, pan, muted: false, solo: false };
-      });
+      const newStems = [];
+      let songTitle = `Canción ${songs.length + 1}`;
+      setStatus("Procesando archivos...");
 
-      stopPlayback();
-      const baseBpm = Number(bpmSelect.value) || 120;
-      const song = {
-        title: `Canción ${songs.length + 1}`,
-        key: keySelect.value,
-        bpm: baseBpm,
-        originalBpm: baseBpm,
-        stems: newStems
-      };
-      songs.push(song);
-      activeIndex = songs.length - 1;
-      document.getElementById("statusText").textContent = `${song.title} cargada (${newStems.length} tracks en streaming).`;
-      applyMix();
-      renderAll();
+      for (const file of files) {
+        const lowerName = file.name.toLowerCase();
+        if (lowerName.endsWith(".zip")) {
+          if (typeof JSZip === "undefined") {
+            setStatus("Error: No se cargó JSZip (revisa tu conexión a internet).");
+            continue;
+          }
+          try {
+            songTitle = file.name.replace(/\.zip$/i, "");
+            setStatus(`Descomprimiendo ${file.name}...`);
+            const zip = await JSZip.loadAsync(file);
+            const entries = Object.values(zip.files).filter(entry =>
+              !entry.dir &&
+              !entry.name.includes("__MACOSX") &&
+              AUDIO_EXT.test(entry.name)
+            );
+            for (const entry of entries) {
+              const blob = await entry.async("blob");
+              const baseName = entry.name.split("/").pop();
+              const url = URL.createObjectURL(blob);
+              newStems.push(makeStem(baseName, url));
+            }
+          } catch (err) {
+            setStatus("No se pudo abrir el .zip: " + err.message);
+          }
+        } else if (file.type.startsWith("audio/") || AUDIO_EXT.test(file.name)) {
+          const url = URL.createObjectURL(file);
+          newStems.push(makeStem(file.name, url));
+        }
+      }
+
+      if (newStems.length > 0) {
+        stopPlayback();
+        const baseBpm = Number(bpmSelect.value) || 120;
+        const song = {
+          title: songTitle,
+          key: keySelect.value,
+          bpm: baseBpm,
+          originalBpm: baseBpm,
+          stems: newStems
+        };
+        songs.push(song);
+        activeIndex = songs.length - 1;
+        setStatus(`${song.title} lista (${newStems.length} tracks en streaming).`);
+        applyMix();
+        renderAll();
+      } else {
+        setStatus("No se encontraron archivos de audio válidos en lo que seleccionaste.");
+      }
+
       e.target.value = "";
-    };
+    });
 
     function applyMix() {
       if (activeIndex < 0) return;
@@ -471,14 +532,14 @@
       const area = document.getElementById("mixerArea");
       area.innerHTML = "";
       if (activeIndex < 0) {
-        area.innerHTML = `<div class="empty-state"><strong>Tu setlist está vacío</strong><span>Toca <b>+ Subir Tracks</b> arriba para agregar tu primera canción.</span></div>`;
+        area.innerHTML = `<div class="empty-state"><strong>Tu setlist está vacío</strong><span>Toca <b>+ Subir Audio / ZIP</b> arriba para agregar tus audios o un archivo .zip.</span></div>`;
         document.getElementById("activeInfo").textContent = "Sin canción";
         return;
       }
       const song = songs[activeIndex];
       document.getElementById("activeInfo").textContent = `${song.title} (${song.key})`;
 
-      song.stems.forEach((stem, i) => {
+      song.stems.forEach((stem) => {
         const strip = document.createElement("div");
         strip.className = "strip";
         strip.innerHTML = `
@@ -512,7 +573,6 @@
         area.appendChild(strip);
       });
 
-      // Master
       const masterStrip = document.createElement("div");
       masterStrip.className = "strip";
       masterStrip.style.background = "#182028";
