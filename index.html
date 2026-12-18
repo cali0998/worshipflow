@@ -12,7 +12,6 @@
       --bg: #07090d;
       --surface: #0f131a;
       --surface-2: #161c26;
-      --surface-3: #1e2633;
       --border: rgba(255, 255, 255, 0.08);
       --border-strong: rgba(255, 255, 255, 0.14);
       --text: #f8fafc;
@@ -22,9 +21,6 @@
       --green-glow: rgba(16, 185, 129, 0.22);
       --blue: #3b82f6;
       --amber: #f59e0b;
-      --rose: #f43f5e;
-      --violet: #8b5cf6;
-      --radius: 14px;
     }
 
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -41,7 +37,6 @@
       user-select: none;
     }
 
-    /* 1. BARRA SUPERIOR */
     .topbar {
       display: flex;
       align-items: center;
@@ -142,7 +137,6 @@
       align-items: center;
       justify-content: center;
       gap: 6px;
-      transition: transform 0.08s ease, background 0.15s ease, border-color 0.15s ease;
     }
     .btn:active { transform: scale(0.96); }
 
@@ -154,11 +148,7 @@
       box-shadow: 0 0 16px rgba(16, 185, 129, 0.25);
     }
 
-    .btn-transport {
-      width: 52px;
-      padding: 0;
-      font-size: 17px;
-    }
+    .btn-transport { width: 52px; padding: 0; font-size: 17px; }
     .btn-play {
       min-width: 92px;
       background: var(--green);
@@ -174,7 +164,6 @@
       color: #1c1002;
       box-shadow: 0 6px 20px rgba(245, 158, 11, 0.3);
     }
-
     .btn-faders.active {
       background: rgba(59, 130, 246, 0.2);
       border-color: rgba(59, 130, 246, 0.6);
@@ -195,7 +184,6 @@
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      gap: 6px;
       white-space: nowrap;
       flex-shrink: 0;
     }
@@ -208,7 +196,6 @@
       cursor: pointer;
     }
 
-    /* 2. SETLIST HORIZONTAL */
     .setlist {
       display: flex;
       gap: 10px;
@@ -227,9 +214,7 @@
       background: var(--surface-2);
       border: 1px solid var(--border);
       cursor: pointer;
-      transition: transform 0.1s ease, border-color 0.15s ease;
     }
-    .song-card:active { transform: scale(0.98); }
     .song-card.active {
       border-color: var(--green);
       box-shadow: 0 0 0 1px var(--green), 0 8px 24px rgba(16, 185, 129, 0.16);
@@ -278,13 +263,8 @@
       border-radius: 99px;
       flex-shrink: 0;
     }
-    .setlist-empty {
-      font-size: 13px;
-      color: var(--muted);
-      padding: 12px 4px;
-    }
+    .setlist-empty { font-size: 13px; color: var(--muted); padding: 12px 4px; }
 
-    /* 3. ESCENARIO DE ONDA Y SECCIONES */
     .stage {
       flex: 1;
       min-height: 150px;
@@ -293,7 +273,6 @@
       justify-content: space-between;
       padding: 12px 14px 10px;
       background: radial-gradient(circle at 50% 0%, #151c28 0%, #0b0e14 70%);
-      position: relative;
       overflow: hidden;
     }
     .stage-header {
@@ -301,14 +280,8 @@
       align-items: center;
       justify-content: space-between;
       gap: 10px;
-      z-index: 2;
     }
-    .sections-row {
-      display: flex;
-      gap: 8px;
-      align-items: center;
-      flex-wrap: wrap;
-    }
+    .sections-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
     .sec-btn {
       height: 32px;
       min-width: 38px;
@@ -319,31 +292,19 @@
       font-size: 11px;
       font-weight: 800;
       cursor: pointer;
-      letter-spacing: 0.4px;
     }
-    .sec-btn:active { transform: scale(0.93); }
-    .active-badge {
-      font-size: 12px;
-      font-weight: 700;
-      color: var(--muted);
-      white-space: nowrap;
-    }
+    .active-badge { font-size: 12px; font-weight: 700; color: var(--muted); white-space: nowrap; }
 
     .wave-box {
       flex: 1;
       margin: 10px 0 8px;
-      position: relative;
       border-radius: 12px;
       background: rgba(255, 255, 255, 0.03);
       border: 1px solid var(--border);
       overflow: hidden;
       cursor: pointer;
     }
-    #waveCanvas {
-      width: 100%;
-      height: 100%;
-      display: block;
-    }
+    #waveCanvas { width: 100%; height: 100%; display: block; }
     .status-row {
       display: flex;
       align-items: center;
@@ -352,13 +313,8 @@
       font-size: 11px;
       color: var(--muted);
     }
-    #statusText {
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
+    #statusText { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-    /* 4. MEZCLADOR VERTICAL */
     .mixer {
       height: 270px;
       flex-shrink: 0;
@@ -389,13 +345,6 @@
       background: linear-gradient(180deg, #13211d 0%, #0e1619 100%);
       border-color: rgba(16, 185, 129, 0.35);
     }
-    .strip-top {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 4px;
-      width: 100%;
-    }
     .solo-btn {
       width: 28px;
       height: 28px;
@@ -407,18 +356,8 @@
       font-weight: 800;
       cursor: pointer;
     }
-    .solo-btn.active {
-      background: var(--amber);
-      color: #170e02;
-      border-color: #fbbf24;
-    }
-    .fader-box {
-      flex: 1;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      width: 100%;
-    }
+    .solo-btn.active { background: var(--amber); color: #170e02; border-color: #fbbf24; }
+    .fader-box { flex: 1; display: flex; align-items: center; justify-content: center; width: 100%; }
     .fader {
       -webkit-appearance: none;
       width: 126px;
@@ -438,11 +377,7 @@
       box-shadow: 0 2px 8px rgba(0,0,0,0.5);
       cursor: pointer;
     }
-    .pan-row {
-      display: flex;
-      gap: 3px;
-      width: 100%;
-    }
+    .pan-row { display: flex; gap: 3px; width: 100%; }
     .pan-btn {
       flex: 1;
       border: none;
@@ -454,10 +389,7 @@
       padding: 5px 0;
       cursor: pointer;
     }
-    .pan-btn.active {
-      background: var(--blue);
-      color: #fff;
-    }
+    .pan-btn.active { background: var(--blue); color: #fff; }
     .track-name {
       width: 100%;
       background: rgba(255,255,255,0.05);
@@ -483,7 +415,6 @@
 </head>
 <body>
 
-  <!-- 1. BARRA SUPERIOR -->
   <div class="topbar">
     <div class="brand">
       <div class="brand-dot"></div>
@@ -522,10 +453,8 @@
     </div>
   </div>
 
-  <!-- 2. SETLIST -->
   <div class="setlist" id="setlistBar"></div>
 
-  <!-- 3. ONDA Y SECCIONES -->
   <div class="stage">
     <div class="stage-header">
       <div class="sections-row" id="sectionsRow"></div>
@@ -536,15 +465,15 @@
     </div>
     <div class="status-row">
       <span id="statusText">Listo. Sube un archivo .zip o varios audios (.mp3 / .m4a / .wav).</span>
-      <span id="syncBadge">Web Audio Sync</span>
+      <span id="syncBadge">Pitch + Time Independiente</span>
     </div>
   </div>
 
-  <!-- 4. MEZCLADOR -->
   <div class="mixer" id="mixerArea"></div>
 
   <script>
     const KEYS = ["C","C#","D","Eb","E","F","F#","G","Ab","A","Bb","B","Cm","Dm","Em","Fm","Gm","Am","Bm"];
+    const NOTE_ORDER = ["C","C#","D","Eb","E","F","F#","G","Ab","A","Bb","B"];
     const NOTE_FREQ = {
       C:130.81,"C#":138.59,D:146.83,Eb:155.56,E:164.81,F:174.61,"F#":185.00,
       G:196.00,Ab:207.65,A:220.00,Bb:233.08,B:246.94,
@@ -566,16 +495,101 @@
     ];
     const AUDIO_EXT = /\.(mp3|wav|m4a|aac|ogg|flac|caf|aiff)$/i;
 
-    // Motor único de audio (Web Audio API = sincronización exacta de stems)
+    function semitoneDiff(fromKey, toKey) {
+      const i1 = NOTE_ORDER.indexOf(fromKey.replace("m", ""));
+      const i2 = NOTE_ORDER.indexOf(toKey.replace("m", ""));
+      if (i1 < 0 || i2 < 0) return 0;
+      let d = i2 - i1;
+      if (d > 6) d -= 12;
+      if (d < -6) d += 12;
+      return d;
+    }
+
+    // Desplazador de tono (Pitch Shifter granular en tiempo real)
+    function createPitchShifter(ctx) {
+      const bufferSize = 2048;
+      const node = ctx.createScriptProcessor(bufferSize, 2, 2);
+      const grainSize = 2048;
+      const maxDelay = 8192;
+      const delayBufL = new Float32Array(maxDelay);
+      const delayBufR = new Float32Array(maxDelay);
+      let writeIdx = 0;
+      let phase = 0;
+      node.pitchRatio = 1.0;
+
+      node.onaudioprocess = (e) => {
+        const inL = e.inputBuffer.getChannelData(0);
+        const inR = e.inputBuffer.numberOfChannels > 1 ? e.inputBuffer.getChannelData(1) : inL;
+        const outL = e.outputBuffer.getChannelData(0);
+        const outR = e.outputBuffer.getChannelData(1);
+        const ratio = node.pitchRatio;
+
+        // Bypass limpio cuando no hay cambio de tono
+        if (Math.abs(ratio - 1.0) < 0.002) {
+          outL.set(inL);
+          outR.set(inR);
+          return;
+        }
+
+        const phaseStep = (1.0 - ratio) / grainSize;
+
+        for (let i = 0; i < inL.length; i++) {
+          delayBufL[writeIdx] = inL[i];
+          delayBufR[writeIdx] = inR[i];
+
+          let p1 = phase;
+          let p2 = phase + 0.5;
+          if (p2 >= 1.0) p2 -= 1.0;
+
+          const d1 = p1 * grainSize;
+          const d2 = p2 * grainSize;
+
+          const w1 = 0.5 - 0.5 * Math.cos(2.0 * Math.PI * p1);
+          const w2 = 0.5 - 0.5 * Math.cos(2.0 * Math.PI * p2);
+
+          let idx1 = writeIdx - d1;
+          if (idx1 < 0) idx1 += maxDelay;
+          const i1a = Math.floor(idx1) % maxDelay;
+          const i1b = (i1a + 1) % maxDelay;
+          const f1 = idx1 - Math.floor(idx1);
+
+          let idx2 = writeIdx - d2;
+          if (idx2 < 0) idx2 += maxDelay;
+          const i2a = Math.floor(idx2) % maxDelay;
+          const i2b = (i2a + 1) % maxDelay;
+          const f2 = idx2 - Math.floor(idx2);
+
+          const s1L = delayBufL[i1a] + (delayBufL[i1b] - delayBufL[i1a]) * f1;
+          const s2L = delayBufL[i2a] + (delayBufL[i2b] - delayBufL[i2a]) * f2;
+          const s1R = delayBufR[i1a] + (delayBufR[i1b] - delayBufR[i1a]) * f1;
+          const s2R = delayBufR[i2a] + (delayBufR[i2b] - delayBufR[i2a]) * f2;
+
+          outL[i] = s1L * w1 + s2L * w2;
+          outR[i] = s1R * w1 + s2R * w2;
+
+          writeIdx = (writeIdx + 1) % maxDelay;
+          phase += phaseStep;
+          if (phase >= 1.0) phase -= 1.0;
+          if (phase < 0.0) phase += 1.0;
+        }
+      };
+
+      return node;
+    }
+
     let audioCtx = null;
     let masterGainNode = null;
+    let musicBus = null;
+    let guideBus = null;
+    let musicShifter = null;
+    let guideShifter = null;
     let padGainNode = null;
     let padOsc1 = null;
     let padOsc2 = null;
 
     let songs = [];
     let activeIndex = -1;
-    let activeNodes = []; // { source, gainNode, pannerNode }
+    let activeNodes = [];
     let isPlaying = false;
     let isDecoding = false;
     let padOn = false;
@@ -585,7 +599,6 @@
     let pausedAt = 0;
     let rafId = null;
 
-    // Inicializar selectores
     const bpmSelect = document.getElementById("bpmSelect");
     for (let b = 60; b <= 180; b += 2) {
       const opt = document.createElement("option");
@@ -606,21 +619,47 @@
       if (!audioCtx) {
         const AC = window.AudioContext || window.webkitAudioContext;
         audioCtx = new AC();
+
         masterGainNode = audioCtx.createGain();
         masterGainNode.gain.value = masterVolume;
         masterGainNode.connect(audioCtx.destination);
+
+        // Bus musical: recibe TODOS los instrumentos (cambia de Tono y compensa BPM)
+        musicBus = audioCtx.createGain();
+        musicShifter = createPitchShifter(audioCtx);
+        musicBus.connect(musicShifter);
+        musicShifter.connect(masterGainNode);
+
+        // Bus guía/click: solo compensa BPM para que la voz no se ponga aguda/grave
+        guideBus = audioCtx.createGain();
+        guideShifter = createPitchShifter(audioCtx);
+        guideBus.connect(guideShifter);
+        guideShifter.connect(masterGainNode);
       }
-      if (audioCtx.state === "suspended") {
-        audioCtx.resume();
-      }
+      if (audioCtx.state === "suspended") audioCtx.resume();
       return audioCtx;
+    }
+
+    function applyPitchAndTempo() {
+      if (activeIndex < 0 || !audioCtx) return;
+      const song = songs[activeIndex];
+      const rate = Math.max(0.5, Math.min(2.0, song.bpm / song.originalBpm));
+      const semitones = semitoneDiff(song.originalKey, song.key);
+      const userPitchFactor = Math.pow(2, semitones / 12);
+
+      // Compensación automática: al subir BPM, el pitchShifter baja en igual proporción
+      if (musicShifter) musicShifter.pitchRatio = userPitchFactor / rate;
+      if (guideShifter) guideShifter.pitchRatio = 1.0 / rate;
+
+      activeNodes.forEach(n => {
+        try { n.source.playbackRate.value = rate; } catch (e) {}
+      });
     }
 
     function setStatus(msg) {
       document.getElementById("statusText").textContent = msg;
     }
 
-    // Mostrar / Ocultar mezclador
     const toggleMixerBtn = document.getElementById("toggleMixerBtn");
     toggleMixerBtn.onclick = () => {
       const area = document.getElementById("mixerArea");
@@ -629,7 +668,6 @@
       setTimeout(drawWaveform, 50);
     };
 
-    // PAD Ambiental
     function startPad(key) {
       const ctx = ensureAudioCtx();
       stopPadNodes();
@@ -661,23 +699,30 @@
     };
 
     keySelect.onchange = () => {
-      if (activeIndex >= 0) songs[activeIndex].key = keySelect.value;
+      if (activeIndex >= 0) {
+        songs[activeIndex].key = keySelect.value;
+        applyPitchAndTempo();
+        const st = semitoneDiff(songs[activeIndex].originalKey, songs[activeIndex].key);
+        setStatus(`Tono: ${songs[activeIndex].key} (${st >= 0 ? "+" + st : st} semitonos)`);
+      }
       if (padOn) startPad(keySelect.value);
       renderSetlist();
+      renderSections();
     };
 
     bpmSelect.onchange = () => {
       if (activeIndex < 0) return;
       const song = songs[activeIndex];
+      const prevCur = getCurrentPlaybackTime();
       song.bpm = Number(bpmSelect.value);
-      const rate = Math.max(0.5, Math.min(2.0, song.bpm / song.originalBpm));
-      activeNodes.forEach(n => {
-        try { n.source.playbackRate.value = rate; } catch (e) {}
-      });
+      pausedAt = prevCur;
+      startCtxTime = audioCtx ? audioCtx.currentTime : 0;
+      applyPitchAndTempo();
+      setStatus(`BPM: ${song.bpm} (pitch compensado)`);
       renderSetlist();
+      renderSections();
     };
 
-    // Crear forma de onda real a partir del primer track decodificado
     function extractPeaksFromBuffer(buffer, bars = 120) {
       const data = buffer.getChannelData(0);
       const step = Math.floor(data.length / bars);
@@ -703,12 +748,11 @@
       return arr;
     }
 
-    // Decodificar SOLO la canción activa en RAM (evita cerrar la pestaña en iPad)
     async function loadSongBuffers(song) {
       if (song.loaded) return true;
       const ctx = ensureAudioCtx();
       isDecoding = true;
-      setStatus(`Decodificando ${song.title} para sincronía exacta (0 ms)...`);
+      setStatus(`Decodificando ${song.title}...`);
 
       try {
         let maxDur = 0;
@@ -734,7 +778,6 @@
       }
     }
 
-    // Liberar buffers de canciones inactivas para cuidar la RAM del iPad
     function releaseInactiveBuffers(keepIndex) {
       songs.forEach((song, idx) => {
         if (idx !== keepIndex && song.loaded) {
@@ -744,7 +787,6 @@
       });
     }
 
-    // Subir Audios o .ZIP
     document.getElementById("fileInput").addEventListener("change", async (e) => {
       const files = Array.from(e.target.files || []);
       if (!files.length) return;
@@ -771,8 +813,8 @@
               const blob = await entry.async("blob");
               const baseName = entry.name.split("/").pop().replace(/\.[^/.]+$/, "");
               const low = baseName.toLowerCase();
-              const pan = (low.includes("click") || low.includes("guide") || low.includes("guia")) ? -1 : 0;
-              newStems.push({ name: baseName, blob, buffer: null, gain: 0.85, pan, muted: false, solo: false });
+              const isGuide = low.includes("click") || low.includes("guide") || low.includes("guia");
+              newStems.push({ name: baseName, blob, buffer: null, gain: 0.85, pan: isGuide ? -1 : 0, isGuide, muted: false, solo: false });
             }
           } catch (err) {
             setStatus("No se pudo abrir el .zip: " + err.message);
@@ -780,17 +822,19 @@
         } else if (file.type.startsWith("audio/") || AUDIO_EXT.test(file.name)) {
           const baseName = file.name.replace(/\.[^/.]+$/, "");
           const low = baseName.toLowerCase();
-          const pan = (low.includes("click") || low.includes("guide") || low.includes("guia")) ? -1 : 0;
-          newStems.push({ name: baseName, blob: file, buffer: null, gain: 0.85, pan, muted: false, solo: false });
+          const isGuide = low.includes("click") || low.includes("guide") || low.includes("guia");
+          newStems.push({ name: baseName, blob: file, buffer: null, gain: 0.85, pan: isGuide ? -1 : 0, isGuide, muted: false, solo: false });
         }
       }
 
       if (newStems.length > 0) {
         stopPlayback(true);
         const baseBpm = Number(bpmSelect.value) || 120;
+        const baseKey = keySelect.value || "G";
         const song = {
           title: songTitle,
-          key: keySelect.value,
+          key: baseKey,
+          originalKey: baseKey,
           bpm: baseBpm,
           originalBpm: baseBpm,
           color: CARD_GRADIENTS[songs.length % CARD_GRADIENTS.length],
@@ -862,8 +906,6 @@
       stopActiveSources();
       const rate = Math.max(0.5, Math.min(2.0, song.bpm / song.originalBpm));
       const anySolo = song.stems.some(s => s.solo);
-
-      // Todos los stems arrancan EXACTAMENTE en el mismo reloj de hardware
       const syncStart = ctx.currentTime + 0.05;
       startCtxTime = syncStart;
 
@@ -886,13 +928,17 @@
         } else {
           source.connect(gainNode);
         }
-        gainNode.connect(masterGainNode);
+
+        // Enviar Click/Guía a guideBus (sin cambio de tono), música a musicBus
+        gainNode.connect(stem.isGuide ? guideBus : musicBus);
 
         if (pausedAt < stem.buffer.duration) {
           source.start(syncStart, pausedAt);
         }
         return { source, gainNode, pannerNode };
       }).filter(Boolean);
+
+      applyPitchAndTempo();
 
       isPlaying = true;
       const pb = document.getElementById("playBtn");
@@ -994,7 +1040,6 @@
         ctx.fill();
       }
 
-      // Playhead
       const px = progress * w;
       ctx.fillStyle = "#ffffff";
       ctx.fillRect(px - 1, 0, 2, h);
@@ -1027,6 +1072,7 @@
           releaseInactiveBuffers(activeIndex);
           renderAll();
           await loadSongBuffers(song);
+          applyPitchAndTempo();
           renderAll();
         };
         card.innerHTML = `
@@ -1079,9 +1125,7 @@
         const strip = document.createElement("div");
         strip.className = "strip";
         strip.innerHTML = `
-          <div class="strip-top">
-            <button class="solo-btn ${stem.solo ? "active" : ""}">S</button>
-          </div>
+          <button class="solo-btn ${stem.solo ? "active" : ""}">S</button>
           <div class="fader-box">
             <input type="range" class="fader" min="0" max="1" step="0.01" value="${stem.gain}" />
           </div>
