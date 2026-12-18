@@ -465,7 +465,7 @@
     </div>
     <div class="status-row">
       <span id="statusText">Listo. Sube un archivo .zip o varios audios (.mp3 / .m4a / .wav).</span>
-      <span id="syncBadge">Pitch + Time Independiente</span>
+      <span id="syncBadge">Auto-Guardado + BPM Auto</span>
     </div>
   </div>
 
@@ -494,6 +494,177 @@
       { label: "O", ratio: 0.86, color: "#8b5cf6" }
     ];
     const AUDIO_EXT = /\.(mp3|wav|m4a|aac|ogg|flac|caf|aiff)$/i;
+
+    // --- PERSISTENCIA EN INDEXEDDB (no se borra al recargar) ---
+    const DB_NAME = "WorshipFlowDB";
+    const DB_VERSION = 1;
+    const STORE_SONGS = "songs";
+    const STORE_META = "meta";
+
+    function openDB() {
+      return new Promise((resolve, reject) => {
+        const req = indexedDB.open(DB_NAME, DB_VERSION);
+        req.onupgradeneeded = (e) => {
+          const db = e.target.result;
+          if (!db.objectStoreNames.contains(STORE_SONGS)) {
+            db.createObjectStore(STORE_SONGS, { keyPath: "id" });
+          }
+          if (!db.objectStoreNames.contains(STORE_META)) {
+            db.createObjectStore(STORE_META, { keyPath: "key" });
+          }
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    async function saveSongToDB(song) {
+      try {
+        const db = await openDB();
+        const tx = db.transaction(STORE_SONGS, "readwrite");
+        const cleanSong = {
+          id: song.id,
+          title: song.title,
+          key: song.key,
+          originalKey: song.originalKey,
+          bpm: song.bpm,
+          originalBpm: song.originalBpm,
+          color: song.color,
+          sections: song.sections,
+          peaks: song.peaks,
+          duration: song.duration || 0,
+          bpmDetected: !!song.bpmDetected,
+          stems: song.stems.map(s => ({
+            name: s.name,
+            blob: s.blob,
+            gain: s.gain,
+            pan: s.pan,
+            isGuide: !!s.isGuide,
+            muted: !!s.muted,
+            solo: !!s.solo
+          }))
+        };
+        tx.objectStore(STORE_SONGS).put(cleanSong);
+      } catch (err) {
+        console.warn("No se pudo guardar la canción:", err);
+      }
+    }
+
+    async function deleteSongFromDB(id) {
+      try {
+        const db = await openDB();
+        const tx = db.transaction(STORE_SONGS, "readwrite");
+        tx.objectStore(STORE_SONGS).delete(id);
+      } catch (err) {
+        console.warn("No se pudo borrar la canción:", err);
+      }
+    }
+
+    async function saveMetaToDB() {
+      try {
+        const db = await openDB();
+        const tx = db.transaction(STORE_META, "readwrite");
+        tx.objectStore(STORE_META).put({
+          key: "state",
+          activeId: activeIndex >= 0 ? songs[activeIndex]?.id : null,
+          masterVolume,
+          padVolume
+        });
+      } catch (err) {
+        console.warn("No se pudo guardar el estado:", err);
+      }
+    }
+
+    async function loadStateFromDB() {
+      try {
+        const db = await openDB();
+        const loadedSongs = await new Promise((resolve) => {
+          const tx = db.transaction(STORE_SONGS, "readonly");
+          const req = tx.objectStore(STORE_SONGS).getAll();
+          req.onsuccess = () => resolve(req.result || []);
+          req.onerror = () => resolve([]);
+        });
+        const meta = await new Promise((resolve) => {
+          const tx = db.transaction(STORE_META, "readonly");
+          const req = tx.objectStore(STORE_META).get("state");
+          req.onsuccess = () => resolve(req.result || null);
+          req.onerror = () => resolve(null);
+        });
+        return { loadedSongs, meta };
+      } catch (err) {
+        return { loadedSongs: [], meta: null };
+      }
+    }
+
+    // --- DETECCIÓN AUTOMÁTICA DE BPM ---
+    function extractBpmFromName(text) {
+      if (!text) return null;
+      const m1 = text.match(/\b(\d{2,3})\s*bpm\b/i);
+      if (m1) {
+        const v = Number(m1[1]);
+        if (v >= 55 && v <= 200) return v;
+      }
+      const m2 = text.match(/bpm[\s_-]*(\d{2,3})\b/i);
+      if (m2) {
+        const v = Number(m2[1]);
+        if (v >= 55 && v <= 200) return v;
+      }
+      return null;
+    }
+
+    function detectBpmFromBuffer(buffer) {
+      if (!buffer || buffer.duration < 8) return null;
+      const sr = buffer.sampleRate;
+      const ch0 = buffer.getChannelData(0);
+      // Analizar hasta 45 segundos desde el segundo 5 (evita intros silenciosas)
+      const startSample = Math.min(Math.floor(sr * 5), Math.floor(ch0.length * 0.1));
+      const maxSamples = Math.min(ch0.length - startSample, Math.floor(sr * 45));
+      if (maxSamples < sr * 6) return null;
+
+      // Envolvente de energía en ventanas de ~10 ms
+      const hop = Math.max(256, Math.floor(sr * 0.01));
+      const envLen = Math.floor(maxSamples / hop);
+      const env = new Float32Array(envLen);
+
+      for (let i = 0; i < envLen; i++) {
+        let sum = 0;
+        const offset = startSample + i * hop;
+        for (let j = 0; j < hop; j += 4) {
+          const s = ch0[offset + j] || 0;
+          sum += s * s;
+        }
+        env[i] = Math.sqrt(sum / (hop / 4));
+      }
+
+      // Derivada positiva (onsets / golpes)
+      const onset = new Float32Array(envLen);
+      for (let i = 1; i < envLen; i++) {
+        const diff = env[i] - env[i - 1];
+        onset[i] = diff > 0 ? diff : 0;
+      }
+
+      // Autocorrelación entre 60 y 180 BPM
+      const fps = sr / hop;
+      const minBpm = 60, maxBpm = 180;
+      let bestBpm = null;
+      let bestScore = 0;
+
+      for (let bpm = minBpm; bpm <= maxBpm; bpm++) {
+        const lag = Math.round((60 / bpm) * fps);
+        let score = 0;
+        for (let i = 0; i < envLen - lag; i++) {
+          score += onset[i] * onset[i + lag];
+        }
+        if (score > bestScore) {
+          bestScore = score;
+          bestBpm = bpm;
+        }
+      }
+
+      if (!bestBpm) return null;
+      // Redondear al múltiplo de 2 más cercano para que coincida con el selector
+      return Math.max(60, Math.min(180, Math.round(bestBpm / 2) * 2));
+    }
 
     function semitoneDiff(fromKey, toKey) {
       const i1 = NOTE_ORDER.indexOf(fromKey.replace("m", ""));
@@ -524,7 +695,6 @@
         const outR = e.outputBuffer.getChannelData(1);
         const ratio = node.pitchRatio;
 
-        // Bypass limpio cuando no hay cambio de tono
         if (Math.abs(ratio - 1.0) < 0.002) {
           outL.set(inL);
           outR.set(inR);
@@ -624,13 +794,11 @@
         masterGainNode.gain.value = masterVolume;
         masterGainNode.connect(audioCtx.destination);
 
-        // Bus musical: recibe TODOS los instrumentos (cambia de Tono y compensa BPM)
         musicBus = audioCtx.createGain();
         musicShifter = createPitchShifter(audioCtx);
         musicBus.connect(musicShifter);
         musicShifter.connect(masterGainNode);
 
-        // Bus guía/click: solo compensa BPM para que la voz no se ponga aguda/grave
         guideBus = audioCtx.createGain();
         guideShifter = createPitchShifter(audioCtx);
         guideBus.connect(guideShifter);
@@ -647,7 +815,6 @@
       const semitones = semitoneDiff(song.originalKey, song.key);
       const userPitchFactor = Math.pow(2, semitones / 12);
 
-      // Compensación automática: al subir BPM, el pitchShifter baja en igual proporción
       if (musicShifter) musicShifter.pitchRatio = userPitchFactor / rate;
       if (guideShifter) guideShifter.pitchRatio = 1.0 / rate;
 
@@ -700,10 +867,12 @@
 
     keySelect.onchange = () => {
       if (activeIndex >= 0) {
-        songs[activeIndex].key = keySelect.value;
+        const song = songs[activeIndex];
+        song.key = keySelect.value;
         applyPitchAndTempo();
-        const st = semitoneDiff(songs[activeIndex].originalKey, songs[activeIndex].key);
-        setStatus(`Tono: ${songs[activeIndex].key} (${st >= 0 ? "+" + st : st} semitonos)`);
+        saveSongToDB(song);
+        const st = semitoneDiff(song.originalKey, song.key);
+        setStatus(`Tono: ${song.key} (${st >= 0 ? "+" + st : st} semitonos) • Guardado`);
       }
       if (padOn) startPad(keySelect.value);
       renderSetlist();
@@ -718,7 +887,8 @@
       pausedAt = prevCur;
       startCtxTime = audioCtx ? audioCtx.currentTime : 0;
       applyPitchAndTempo();
-      setStatus(`BPM: ${song.bpm} (pitch compensado)`);
+      saveSongToDB(song);
+      setStatus(`BPM: ${song.bpm} (pitch compensado) • Guardado`);
       renderSetlist();
       renderSections();
     };
@@ -756,20 +926,46 @@
 
       try {
         let maxDur = 0;
+        let drumOrClickBuffer = null;
+
         for (let i = 0; i < song.stems.length; i++) {
           const stem = song.stems[i];
           setStatus(`Cargando ${i + 1}/${song.stems.length}: ${stem.name}...`);
           const ab = await stem.blob.arrayBuffer();
           stem.buffer = await ctx.decodeAudioData(ab);
           if (stem.buffer.duration > maxDur) maxDur = stem.buffer.duration;
+
+          const low = stem.name.toLowerCase();
+          if (!drumOrClickBuffer && (low.includes("click") || low.includes("drum") || low.includes("bater") || low.includes("kick"))) {
+            drumOrClickBuffer = stem.buffer;
+          }
         }
+
         song.duration = maxDur;
         if (song.stems[0]?.buffer) {
           song.peaks = extractPeaksFromBuffer(song.stems[0].buffer, 120);
         }
+
+        // Detectar BPM automáticamente la primera vez si no venía fijado
+        if (!song.bpmDetected) {
+          const fromName = extractBpmFromName(song.title);
+          const detected = fromName || detectBpmFromBuffer(drumOrClickBuffer || song.stems[0]?.buffer);
+          if (detected) {
+            song.bpm = detected;
+            song.originalBpm = detected;
+            bpmSelect.value = detected;
+            setStatus(`${song.title} lista • BPM detectado: ${detected} (${fromName ? "por nombre" : "análisis de audio"})`);
+          } else {
+            setStatus(`${song.title} lista y guardada (${song.stems.length} tracks).`);
+          }
+          song.bpmDetected = true;
+          saveSongToDB(song);
+        } else {
+          setStatus(`${song.title} lista (${song.stems.length} tracks).`);
+        }
+
         song.loaded = true;
         isDecoding = false;
-        setStatus(`${song.title} lista y sincronizada (${song.stems.length} tracks).`);
         return true;
       } catch (err) {
         isDecoding = false;
@@ -832,11 +1028,13 @@
         const baseBpm = Number(bpmSelect.value) || 120;
         const baseKey = keySelect.value || "G";
         const song = {
+          id: "song_" + Date.now() + "_" + Math.floor(Math.random() * 1000),
           title: songTitle,
           key: baseKey,
           originalKey: baseKey,
           bpm: baseBpm,
           originalBpm: baseBpm,
+          bpmDetected: false,
           color: CARD_GRADIENTS[songs.length % CARD_GRADIENTS.length],
           stems: newStems,
           sections: DEFAULT_SECTIONS,
@@ -849,6 +1047,8 @@
         releaseInactiveBuffers(activeIndex);
         renderAll();
         await loadSongBuffers(song);
+        await saveSongToDB(song);
+        await saveMetaToDB();
         renderAll();
       } else {
         setStatus("No se encontraron audios válidos.");
@@ -929,7 +1129,6 @@
           source.connect(gainNode);
         }
 
-        // Enviar Click/Guía a guideBus (sin cambio de tono), música a musicBus
         gainNode.connect(stem.isGuide ? guideBus : musicBus);
 
         if (pausedAt < stem.buffer.duration) {
@@ -1070,6 +1269,7 @@
           bpmSelect.value = song.bpm;
           if (padOn) startPad(song.key);
           releaseInactiveBuffers(activeIndex);
+          saveMetaToDB();
           renderAll();
           await loadSongBuffers(song);
           applyPitchAndTempo();
@@ -1088,8 +1288,10 @@
         card.querySelector(".song-del").onclick = (ev) => {
           ev.stopPropagation();
           stopPlayback(true);
+          deleteSongFromDB(song.id);
           songs.splice(idx, 1);
           activeIndex = songs.length ? Math.min(idx, songs.length - 1) : -1;
+          saveMetaToDB();
           renderAll();
         };
         bar.appendChild(card);
@@ -1138,18 +1340,19 @@
         `;
 
         strip.querySelector(".solo-btn").onclick = () => {
-          stem.solo = !stem.solo; applyMix(); renderMixer();
+          stem.solo = !stem.solo; applyMix(); saveSongToDB(song); renderMixer();
         };
         strip.querySelector(".fader").oninput = (e) => {
           stem.gain = Number(e.target.value); applyMix();
         };
+        strip.querySelector(".fader").onchange = () => saveSongToDB(song);
         strip.querySelectorAll(".pan-btn").forEach(btn => {
           btn.onclick = () => {
-            stem.pan = Number(btn.dataset.p); applyMix(); renderMixer();
+            stem.pan = Number(btn.dataset.p); applyMix(); saveSongToDB(song); renderMixer();
           };
         });
         strip.querySelector(".track-name").onclick = () => {
-          stem.muted = !stem.muted; applyMix(); renderMixer();
+          stem.muted = !stem.muted; applyMix(); saveSongToDB(song); renderMixer();
         };
         area.appendChild(strip);
       });
@@ -1167,6 +1370,7 @@
       masterStrip.querySelector(".fader").oninput = (e) => {
         masterVolume = Number(e.target.value); applyMix();
       };
+      masterStrip.querySelector(".fader").onchange = () => saveMetaToDB();
       area.appendChild(masterStrip);
     }
 
@@ -1178,8 +1382,31 @@
       drawWaveform();
     }
 
+    // Restaurar sesión automáticamente al abrir/recargar
+    async function initApp() {
+      renderAll();
+      const { loadedSongs, meta } = await loadStateFromDB();
+      if (meta) {
+        if (typeof meta.masterVolume === "number") masterVolume = meta.masterVolume;
+        if (typeof meta.padVolume === "number") padVolume = meta.padVolume;
+      }
+      if (loadedSongs.length > 0) {
+        songs = loadedSongs.map(s => ({
+          ...s,
+          loaded: false,
+          stems: (s.stems || []).map(st => ({ ...st, buffer: null }))
+        }));
+        const foundIdx = meta?.activeId ? songs.findIndex(s => s.id === meta.activeId) : 0;
+        activeIndex = foundIdx >= 0 ? foundIdx : 0;
+        keySelect.value = songs[activeIndex].key;
+        bpmSelect.value = songs[activeIndex].bpm;
+        setStatus(`Sesión restaurada (${songs.length} canción/es). Toca ▶ PLAY para reproducir.`);
+        renderAll();
+      }
+    }
+
     window.addEventListener("resize", drawWaveform);
-    renderAll();
+    initApp();
   </script>
 </body>
 </html>
